@@ -114,25 +114,8 @@ export const useBlogPagination = (content, wordsPerPage = 250, minWordsPerPage =
 
   // Navigation functions
   const goToPage = page => {
-    console.log("📄 useBlogPagination - goToPage called with page:", page);
-    console.log("📄 useBlogPagination - Current page before change:", currentPage);
-    console.log("📄 useBlogPagination - Total pages:", paginatedContent.totalPages);
-    console.log(
-      "📄 useBlogPagination - Page validation:",
-      page >= 1 && page <= (paginatedContent.totalPages || 1)
-    );
-
     if (page >= 1 && page <= (paginatedContent.totalPages || 1)) {
-      console.log("📄 useBlogPagination - Setting page to:", page);
-      setIsLoading(true);
       setCurrentPage(page);
-      // Simulate loading delay for better UX
-      setTimeout(() => {
-        setIsLoading(false);
-        console.log("📄 useBlogPagination - Loading completed, page is now:", page);
-      }, 300);
-    } else {
-      console.log("📄 useBlogPagination - Invalid page number:", page);
     }
   };
 

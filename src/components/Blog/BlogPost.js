@@ -55,6 +55,7 @@ const BlogPost = () => {
   const [showPagination, setShowPagination] = useState(true);
   const [contentLoaded, setContentLoaded] = useState(false);
   const isManualNavigationRef = useRef(false);
+  const contentContainerRef = useRef(null); // ref to the scrollable content div
 
   useEffect(() => {
     const handleScroll = () => {
@@ -135,136 +136,63 @@ const BlogPost = () => {
     isLastPage,
   } = useBlogPagination(post?.content, 250, 200); // 250 words per page, minimum 200 - standard reading
 
-  // Enhanced goToPage function for pagination
-  const handlePageChange = pageNumber => {
-    console.log("🔄 BlogPost - handlePageChange called with page:", pageNumber);
-    console.log("🔄 BlogPost - Current page before change:", currentPage);
-    console.log("🔄 BlogPost - Total pages:", totalPages);
-    console.log("🔄 BlogPost - Post content length:", post?.content?.length);
+  // --- PDF-reader navigation ---
 
-    // Set manual navigation flag to prevent auto-scroll interference
-    isManualNavigationRef.current = true;
-
-    // Call the pagination hook's goToPage function
+  // Change page and scroll content container back to top (like turning a page)
+  const goToPageAndScrollTop = (pageNumber) => {
     goToPage(pageNumber);
-
-    // Scroll to the content area when changing pages
-    scrollToContent(pageNumber);
-
-    // Reset manual navigation flag after a delay
+    // Scroll the content container to top so user reads from the beginning of new page
     setTimeout(() => {
-      isManualNavigationRef.current = false;
-    }, 1000);
-  };
-
-  // Helper function to scroll to content
-  const scrollToContent = (targetPage) => {
-    setTimeout(() => {
-      const contentElement = document.querySelector(".blog-content-with-scroll");
-      console.log("🔄 BlogPost - Scrolling to content, element found:", !!contentElement);
-
-      if (contentElement) {
-        // Ensure main container is visible
-        contentElement.scrollIntoView({
-          behavior: "smooth",
-          block: "start",
-          inline: "nearest",
-        });
-
-        // Calculate proportionate scroll inside the full text container
-        const total = totalPages > 1 ? totalPages : 1;
-        const scrollableHeight = contentElement.scrollHeight - contentElement.clientHeight;
-        // Proportion of scroll based on page index
-        const scrollProportion = Math.max(0, Math.min(1, (targetPage - 1) / (total - 1 || 1)));
-        
-        contentElement.scrollTo({
-          top: scrollableHeight * scrollProportion,
-          behavior: "smooth",
-        });
-        console.log("🔄 BlogPost - Scrolled to content element proportion:", scrollProportion);
-      } else {
-        // Fallback to window scroll to top
-        window.scrollTo({
-          top: 0,
-          behavior: "smooth",
-        });
-        console.log("🔄 BlogPost - Scrolled to window top (fallback)");
+      if (contentContainerRef.current) {
+        contentContainerRef.current.scrollTo({ top: 0, behavior: "smooth" });
       }
-    }, 100);
+    }, 30);
   };
 
-  // Wrapper functions for pagination with manual navigation flag
-  const handleNextPage = () => {
-    isManualNavigationRef.current = true;
-    goToNextPage();
-    scrollToContent(currentPage + 1);
-    setTimeout(() => {
-      isManualNavigationRef.current = false;
-    }, 1000);
-  };
+  // Page button click handlers
+  const handlePageChange = (pageNumber) => goToPageAndScrollTop(pageNumber);
+  const handleNextPage = () => goToPageAndScrollTop(Math.min(currentPage + 1, totalPages));
+  const handlePreviousPage = () => goToPageAndScrollTop(Math.max(currentPage - 1, 1));
+  const handleFirstPage = () => goToPageAndScrollTop(1);
+  const handleLastPage = () => goToPageAndScrollTop(totalPages);
 
-  const handlePreviousPage = () => {
-    isManualNavigationRef.current = true;
-    goToPreviousPage();
-    scrollToContent(currentPage - 1);
-    setTimeout(() => {
-      isManualNavigationRef.current = false;
-    }, 1000);
-  };
-
-  const handleFirstPage = () => {
-    isManualNavigationRef.current = true;
-    goToFirstPage();
-    scrollToContent(1);
-    setTimeout(() => {
-      isManualNavigationRef.current = false;
-    }, 1000);
-  };
-
-  const handleLastPage = () => {
-    isManualNavigationRef.current = true;
-    goToLastPage();
-    scrollToContent(totalPages);
-    setTimeout(() => {
-      isManualNavigationRef.current = false;
-    }, 1000);
-  };
-
-  // TinyMCEViewer will handle anchor scrolling automatically
-
-  // Add scroll buttons for tables - will be handled by TinyMCEViewer
+  // Scroll-to-edge detection: auto-advance pages like a PDF reader
   useEffect(() => {
-    // TinyMCEViewer will handle table scrolling internally
-    // This effect is kept for potential future enhancements
-  }, [post?.content]);
+    const container = contentContainerRef.current;
+    if (!container || totalPages <= 1) return;
 
-  // Scroll detection DISABLED to prevent page jumping issues
-  // Manual pagination works fine, so we'll rely on that
-  useEffect(() => {
-    console.log("Auto-scroll detection disabled to prevent page jumping issues");
-  }, [totalPages, currentPage, goToPage]);
+    let lastScrollTop = 0;
 
-  // Keyboard navigation for pagination
-  useEffect(() => {
-    const handleKeyPress = e => {
-      if (e.key === "ArrowLeft" && hasPreviousPage) {
-        isManualNavigationRef.current = true;
-        goToPreviousPage();
-        setTimeout(() => {
-          isManualNavigationRef.current = false;
-        }, 1000);
-      } else if (e.key === "ArrowRight" && hasNextPage) {
-        isManualNavigationRef.current = true;
-        goToNextPage();
-        setTimeout(() => {
-          isManualNavigationRef.current = false;
-        }, 1000);
+    const onScroll = () => {
+      const { scrollTop, scrollHeight, clientHeight } = container;
+      const atBottom = scrollTop + clientHeight >= scrollHeight - 10; // 10px threshold
+      const atTop = scrollTop <= 5;
+      const scrollingUp = scrollTop < lastScrollTop;
+      lastScrollTop = scrollTop;
+
+      if (atBottom && hasNextPage) {
+        // User scrolled to the very bottom of the page — go to next page
+        goToPageAndScrollTop(currentPage + 1);
+      } else if (atTop && scrollingUp && hasPreviousPage) {
+        // User is at top and scrolling up — go to previous page
+        goToPageAndScrollTop(currentPage - 1);
       }
     };
 
+    container.addEventListener("scroll", onScroll, { passive: true });
+    return () => container.removeEventListener("scroll", onScroll);
+  // Re-run when page or total changes
+  }, [currentPage, totalPages, hasNextPage, hasPreviousPage, goToPage]);
+
+  // Keyboard navigation (arrow keys)
+  useEffect(() => {
+    const handleKeyPress = e => {
+      if (e.key === "ArrowLeft" && hasPreviousPage) handlePreviousPage();
+      else if (e.key === "ArrowRight" && hasNextPage) handleNextPage();
+    };
     window.addEventListener("keydown", handleKeyPress);
     return () => window.removeEventListener("keydown", handleKeyPress);
-  }, [hasPreviousPage, hasNextPage, goToPreviousPage, goToNextPage]);
+  }, [hasPreviousPage, hasNextPage, currentPage, totalPages]);
 
   // Get categories - show only name, fallback to ID, fallback to 'General'
   let categoryBadges = [{ name: "General" }];
@@ -616,49 +544,30 @@ const BlogPost = () => {
               )}
             </div>
 
-            {/* Fixed Reading Progress Bar - Top */}
+            {/* Compact Reading Progress Bar */}
             {totalPages > 1 && showProgressBar && (
-              <div className="fixed-progress-bar">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center gap-2 text-sm font-medium text-[var(--text-primary)]">
-                      <FaBookOpen size={14} />
-                      <span>Reading Progress</span>
-                    </div>
-                    <div className="flex items-center gap-4 text-sm text-[var(--text-secondary)]">
-                      <span className="flex items-center gap-1">
-                        <FaClock size={12} />~{currentPageReadTime} min
-                      </span>
-                      <span>{currentPageWordCount} words</span>
-                    </div>
+              <div className="fixed-progress-bar" style={{ padding: "4px 10px" }}>
+                <div className="flex items-center gap-2">
+                  <FaBookOpen size={11} className="text-[var(--primary-main)] flex-shrink-0" />
+                  <div className="flex-1 bg-[var(--background-paper)] rounded-full h-2 border border-[var(--border-main)] min-w-0">
+                    <div
+                      className="h-2 rounded-full transition-all duration-300"
+                      style={{
+                        width: `${Math.max(0, Math.min(100, readingProgress))}%`,
+                        background: "linear-gradient(90deg, var(--primary-main), var(--primary-dark))",
+                      }}
+                    />
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-[var(--primary-main)]">
-                      {Math.round(readingProgress)}%
-                    </span>
-                    <span className="text-sm text-[var(--text-secondary)]">Complete</span>
-                    <span className="text-xs text-[var(--text-secondary)]">
-                      (Page {currentPage} of {totalPages})
-                    </span>
-                    <button
-                      onClick={() => setShowProgressBar(false)}
-                      className="ml-2 p-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors"
-                      title="Hide progress bar"
-                    >
-                      <FaTimes size={12} />
-                    </button>
-                  </div>
-                </div>
-                <div className="w-full bg-[var(--background-paper)] rounded-full h-3 border border-[var(--border-main)]">
-                  <div
-                    className="progress-bar h-3 rounded-full transition-all duration-500 ease-out"
-                    style={{
-                      width: `${Math.max(0, Math.min(100, readingProgress))}%`,
-                      backgroundColor: "var(--primary-main)",
-                      background:
-                        "linear-gradient(90deg, var(--primary-main), var(--primary-dark))",
-                    }}
-                  />
+                  <span className="text-xs font-bold text-[var(--primary-main)] flex-shrink-0">{Math.round(readingProgress)}%</span>
+                  <span className="text-xs text-[var(--text-secondary)] flex-shrink-0">P{currentPage}/{totalPages}</span>
+                  <span className="text-xs text-[var(--text-secondary)] flex-shrink-0 hidden sm:inline">~{currentPageReadTime}min · {currentPageWordCount}w</span>
+                  <button
+                    onClick={() => setShowProgressBar(false)}
+                    className="ml-1 p-0.5 text-[var(--text-secondary)] hover:text-[var(--text-primary)] flex-shrink-0"
+                    title="Hide"
+                  >
+                    <FaTimes size={10} />
+                  </button>
                 </div>
               </div>
             )}
@@ -676,33 +585,19 @@ const BlogPost = () => {
               </div>
             )}
 
-            {/* Blog Content - Full Scrollable with Auto-Pagination */}
-            <div className="prose prose-lg max-w-none text-[var(--text-primary)] mb-8 blog-content-with-scroll min-h-[60vh] max-h-[70vh] overflow-y-auto content-with-fixed-elements">
+            {/* Blog Content - Full Scrollable */}
+            <div
+              ref={contentContainerRef}
+              className="prose prose-lg max-w-none text-[var(--text-primary)] mb-8 blog-content-with-scroll min-h-[60vh] max-h-[70vh] overflow-y-auto content-with-fixed-elements"
+            >
               {isLoading ? (
                 <div className="flex items-center justify-center py-12">
                   <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[var(--primary-main)]"></div>
                   <span className="ml-3 text-[var(--text-secondary)]">Loading blog post...</span>
                 </div>
-              ) : paginationLoading ? (
-                <div className="flex items-center justify-center py-12">
-                  <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-[var(--primary-main)]"></div>
-                  <span className="ml-3 text-[var(--text-secondary)]">Processing content...</span>
-                </div>
-              ) : !contentLoaded ? (
-                <div className="space-y-4">
-                  <div className="h-4 bg-[var(--background-default)] rounded animate-pulse"></div>
-                  <div className="h-4 bg-[var(--background-default)] rounded animate-pulse w-5/6"></div>
-                  <div className="h-4 bg-[var(--background-default)] rounded animate-pulse w-4/6"></div>
-                  <div className="h-4 bg-[var(--background-default)] rounded animate-pulse w-3/6"></div>
-                  <div className="h-4 bg-[var(--background-default)] rounded animate-pulse w-5/6"></div>
-                  <div className="h-4 bg-[var(--background-default)] rounded animate-pulse w-2/6"></div>
-                  <div className="text-center text-[var(--text-secondary)] text-sm mt-4">
-                    Processing large content... ({post?.wordCount || 0} words)
-                  </div>
-                </div>
               ) : (
                 <TinyMCEViewer
-                  content={normalizeInternalAnchors(post?.content || "")}
+                  content={normalizeInternalAnchors(currentPageContent || "")}
                   className="blog-content-viewer"
                   debug={false}
                 />
