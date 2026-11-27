@@ -165,7 +165,9 @@ const BlogPagination = ({
 
           {/* Page Input */}
           <div className="flex items-center gap-2">
-            <span className="text-sm text-[var(--text-secondary)]">Go to:</span>
+            <span className="pagination-goto-label text-sm text-[var(--text-secondary)]">
+              Go to:
+            </span>
             {showPageInput ? (
               <form onSubmit={handlePageInputSubmit} className="flex items-center gap-1">
                 <input

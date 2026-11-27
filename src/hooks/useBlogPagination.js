@@ -12,10 +12,6 @@ export const useBlogPagination = (content, wordsPerPage = 250, minWordsPerPage =
 
   // Split content into pages
   const paginatedContent = useMemo(() => {
-    console.log("📄 useBlogPagination - Content changed, recalculating pagination");
-    console.log("📄 useBlogPagination - Content length:", content?.length);
-    console.log("📄 useBlogPagination - Content preview:", content?.substring(0, 100));
-
     if (!content) return { pages: [], totalPages: 0, totalWords: 0, wordCounts: [] };
 
     // Remove HTML tags and get plain text for word counting
@@ -141,14 +137,8 @@ export const useBlogPagination = (content, wordsPerPage = 250, minWordsPerPage =
 
   // Reset to first page when content changes
   useEffect(() => {
-    console.log("📄 useBlogPagination - Content changed, resetting to page 1");
     setCurrentPage(1);
   }, [content]);
-
-  // Debug currentPage changes
-  useEffect(() => {
-    console.log("📄 useBlogPagination - currentPage changed to:", currentPage);
-  }, [currentPage]);
 
   return {
     // Current state
