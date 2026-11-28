@@ -28,3 +28,7 @@ yarn-debug.log*
 yarn-error.log*
 /serverFileFromServerForCorrextiingSocketIo
 src/serverFileFromServerForCorrextiingSocketIo
+
+# local junk
+bash.exe.stackdump
+*.stackdump

@@ -31,7 +31,7 @@ const HomePageHero = () => {
   };
 
   return (
-    <div className="mt-8 transition-all duration-300 hover:-translate-y-1">
+    <div className="mt-8">
       <div className="bg-gradient-to-r from-cyan-500 to-blue-500 dark:from-cyan-700 dark:to-blue-gray-900 rounded-2xl mx-2 md:mx-4 p-3 shadow-xl">
         <div className="flex items-center justify-around flex-col lg:flex-row-reverse gap-8 lg:gap-12">
           {/* Optimized image loading */}
@@ -41,7 +41,7 @@ const HomePageHero = () => {
             transition={{ type: "spring", stiffness: 300 }}
           >
             <img
-              src="android-chrome-512x512.png"
+              src="/android-chrome-512x512.png"
               className="mask mask-hexagon w-full h-full object-cover rounded-lg shadow-2xl border-4 border-white/20"
               alt="Saifuddin Ahammed Munna"
               loading="eager"
@@ -72,20 +72,9 @@ const HomePageHero = () => {
                 }}
               />
             </h2>
-            <h3 className="py-2 text-2xl font-medium text-white/90 tracking-wide font-sans">
-              {" "}
-              {/* Changed h3, adjusted size and color */}
-              <Typewriter
-                options={{
-                  strings: ["Proficiency in MERN Stack with SQL"],
-                  autoStart: true,
-                  loop: true,
-                  delay: 150,
-                  cursor: "|",
-                  deleteSpeed: 50,
-                }}
-              />
-            </h3>
+            <p className="py-2 text-xl font-medium text-white/90 tracking-wide font-sans">
+              Proficiency in MERN Stack with SQL
+            </p>
             {/* <p className="text-white/90 italic text-lg mt-4 leading-relaxed font-sans">
               Passionate full-stack developer with expertise in MERN stack with SQL. Specializing in
               building responsive, user-friendly web applications with modern technologies and best
@@ -94,6 +83,20 @@ const HomePageHero = () => {
             {/* "Passionate Web Developer & Educator" section removed */}
             <div className="mt-8">
               <ResumeButtons />
+              <div className="flex flex-wrap gap-4 justify-center mt-4">
+                <Link
+                  to="/portfolio"
+                  className="px-6 py-3 bg-white text-blue-600 font-semibold rounded-lg shadow-lg hover:bg-blue-50 transition"
+                >
+                  View Projects
+                </Link>
+                <Link
+                  to="/contact"
+                  className="px-6 py-3 border-2 border-white text-white font-semibold rounded-lg hover:bg-white/10 transition"
+                >
+                  Contact Me
+                </Link>
+              </div>
             </div>
           </div>
         </div>
@@ -104,8 +107,6 @@ const HomePageHero = () => {
           <SocialLinks />
         </Suspense>
       </div>
-      <section className=" container location-container my-5"></section>{" "}
-      {/* This seems like a placeholder, can be removed if not used */}
     </div>
   );
 };

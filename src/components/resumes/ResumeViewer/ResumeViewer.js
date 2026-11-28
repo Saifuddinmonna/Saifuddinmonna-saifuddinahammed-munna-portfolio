@@ -2,6 +2,7 @@ import React, { useState, useEffect, lazy, Suspense, useRef } from "react";
 import { motion } from "framer-motion";
 import { Document, Page, pdfjs } from "react-pdf";
 import { useLocation, useNavigate } from "react-router-dom";
+import { Helmet } from "react-helmet";
 import "react-pdf/dist/esm/Page/AnnotationLayer.css";
 import "react-pdf/dist/esm/Page/TextLayer.css";
 import "./ResumeViewer.css";
@@ -9,23 +10,16 @@ import { resumeAPI, resumeApiPdf, resumeApiDoxc } from "../../../services/apiSer
 import TinyMCEViewer from "../../ui/TinyMCEViewer";
 import DocxViewer from "../../ui/DocxViewer";
 // Set up PDF.js worker
-pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.js";
+pdfjs.GlobalWorkerOptions.workerSrc = `${process.env.PUBLIC_URL || ""}/pdf.worker.min.js`;
 
 // Format date utility
 const formatDate = dateString => {
   if (!dateString) return "N/A";
-  const options = {
+  return new Date(dateString).toLocaleDateString(undefined, {
     year: "numeric",
     month: "long",
     day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  };
-  return (
-    new Date(dateString).toLocaleDateString(undefined, options) +
-    " " +
-    new Date(dateString).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
-  );
+  });
 };
 
 const ResumeViewer = () => {
@@ -78,6 +72,8 @@ const ResumeViewer = () => {
       setActiveTab(getFirstAvailableTab(resumes[selectedResumeIdx]));
       setPageNumber(1);
       setScale(1.0);
+      setNumPages(null);
+      setIsLoading(true);
     }
   }, [selectedResumeIdx, resumes]);
 
@@ -89,10 +85,10 @@ const ResumeViewer = () => {
 
   const getFirstAvailableTab = resume => {
     if (!resume) return null;
-    if (resume.textContent) return "text";
-    if (resume.docxFile?.url) return "docx";
-    if (resume.htmlFile?.url) return "html";
     if (resume.pdfFile?.url) return "pdf";
+    if (resume.htmlFile?.url) return "html";
+    if (resume.docxFile?.url) return "docx";
+    if (resume.textContent) return "text";
     if (resume.videoFile?.url) return "video";
     return null;
   };
@@ -114,22 +110,55 @@ const ResumeViewer = () => {
   };
 
   if (loading) return <div className="flex justify-center items-center h-96">Loading...</div>;
-  if (error) return <div className="text-red-500 text-center mt-8">{error}</div>;
+  if (error)
+    return (
+      <div className="text-center mt-8">
+        <p className="text-red-500 mb-4">{error}</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition"
+        >
+          Try again
+        </button>
+      </div>
+    );
   if (!resumes.length) return <div className="text-center mt-8">No resumes found.</div>;
 
   const selectedResume = resumes[selectedResumeIdx];
   const availableTabs = getAvailableTabs(selectedResume);
 
-  // Debug: Log the PDF file URL
-  if (selectedResume && selectedResume.pdfFile && selectedResume.pdfFile.url) {
-    console.log("PDF File URL:", selectedResume.pdfFile.url);
-  }
 
   return (
     <div className="resumeViewerContainer flex flex-col md:flex-row gap-8 max-w-7xl mx-auto p-6">
+      <Helmet>
+        <title>Resume | Saifuddin Ahammed Munna</title>
+        <meta
+          name="description"
+          content="Resume of Saifuddin Ahammed Munna - Full Stack (MERN + SQL) developer. View or download as PDF."
+        />
+      </Helmet>
       {/* Sidebar: Resume List */}
       <div className="w-full md:w-64 space-y-4">
-        <div className="bg-background-default rounded-xl shadow-xl overflow-hidden">
+        {/* Mobile: compact resume picker */}
+        <div className="md:hidden">
+          <label htmlFor="resume-select" className="block text-sm font-medium mb-1">
+            Choose resume version
+          </label>
+          <select
+            id="resume-select"
+            value={selectedResumeIdx}
+            onChange={e => setSelectedResumeIdx(Number(e.target.value))}
+            className="w-full p-2 rounded-lg border border-gray-300 bg-white text-gray-800"
+          >
+            {resumes.map((resume, idx) => (
+              <option key={resume._id} value={idx}>
+                {resume.name}
+                {resume.versionName ? ` (${resume.versionName})` : ""}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="hidden md:block bg-background-default rounded-xl shadow-xl overflow-hidden">
           <div className="bg-gradient-to-r from-primary-main to-secondary-main p-2">
             <h2 className="text-lg font-semibold text-white/80">All Resumes</h2>
           </div>
@@ -170,17 +199,7 @@ const ResumeViewer = () => {
                 <b>Summary:</b> {selectedResume.summary}
               </p>
             )}
-            {/* Date fields */}
-            {selectedResume.originalCreationDate && (
-              <p>
-                <b>First Uploaded:</b> {formatDate(selectedResume.originalCreationDate)}
-              </p>
-            )}
-            {selectedResume.createdAt && (
-              <p>
-                <b>Created At:</b> {formatDate(selectedResume.createdAt)}
-              </p>
-            )}
+            {/* Date fields: only last updated is useful for visitors */}
             {selectedResume.updatedAt && (
               <p>
                 <b>Last Updated:</b> {formatDate(selectedResume.updatedAt)}
@@ -211,7 +230,7 @@ const ResumeViewer = () => {
                 {selectedResume.docxFile?.url && (
                   <a
                     target="_blank"
-                    bla
+                    rel="noopener noreferrer"
                     href={resumeApiDoxc(selectedResume._id)}
                     download
                     className="px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 transition"
@@ -244,12 +263,25 @@ const ResumeViewer = () => {
       </div>
       {/* Main Content */}
       <div className="flex-1">
+        {selectedResume.pdfFile?.url && (
+          <div className="mb-4">
+            <a
+              href={resumeApiPdf(selectedResume._id)}
+              download
+              className="inline-block px-5 py-2.5 bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold rounded-lg shadow-lg hover:from-red-600 hover:to-red-700 transition"
+            >
+              Download Resume (PDF)
+            </a>
+          </div>
+        )}
         {/* Tabs */}
         <div className="flex flex-wrap gap-2 mb-6 items-center justify-between">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Resume formats">
             {availableTabs.map(tab => (
               <button
                 key={tab.id}
+                role="tab"
+                aria-selected={activeTab === tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 ${
                   activeTab === tab.id
@@ -357,6 +389,7 @@ const ResumeViewer = () => {
               src={selectedResume.htmlFile.url}
               className="w-full h-[800px] rounded-lg shadow-xl bg-background-default"
               title="HTML Resume"
+              sandbox="allow-same-origin allow-scripts allow-popups"
             />
           )}
           {activeTab === "pdf" && selectedResume.pdfFile?.url && (
@@ -371,6 +404,7 @@ const ResumeViewer = () => {
                         onClick={() => setScale(prev => Math.max(prev - 0.1, 0.5))}
                         className="p-1.5 text-white hover:bg-white/20 rounded-lg transition-colors"
                         title="Zoom Out"
+                        aria-label="Zoom out"
                       >
                         -
                       </button>
@@ -389,6 +423,7 @@ const ResumeViewer = () => {
                         onClick={() => setScale(prev => Math.min(prev + 0.1, 2))}
                         className="p-1.5 text-white hover:bg-white/20 rounded-lg transition-colors"
                         title="Zoom In"
+                        aria-label="Zoom in"
                       >
                         +
                       </button>

@@ -5,7 +5,6 @@ import IntersectionLoader from "../../features/IntersectionLoader";
 
 // Lazy load all components for better performance
 const HomePageHero = lazy(() => import("../../CommonComponents/HomePageHero"));
-const SkillDetails = lazy(() => import("../../CommonComponents/SkillProgressbar"));
 const SkillChart = lazy(() => import("../../CommonComponents/SkillChart"));
 const MyPortfolios = lazy(() => import("../../MyPortfolios/MyPortfoliosForHomePage"));
 const MyServicesv2 = lazy(() => import("../../Myservices/MyServicesv2"));
@@ -113,13 +112,6 @@ const OptimizedHomeLayout = () => {
         <IntersectionLoader fallback={<SectionSkeleton />} delay={400}>
           <Suspense fallback={<SectionSkeleton />}>
             <MyServicesv2 />
-          </Suspense>
-        </IntersectionLoader>
-
-        {/* Skills Details Section */}
-        <IntersectionLoader fallback={<SectionSkeleton />} delay={500}>
-          <Suspense fallback={<SectionSkeleton />}>
-            <SkillDetails />
           </Suspense>
         </IntersectionLoader>
 
