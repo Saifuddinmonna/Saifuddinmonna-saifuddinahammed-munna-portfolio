@@ -1,436 +1,292 @@
-import React, { useEffect, useState, useContext, useCallback } from "react";
-import ReactConfetti from "react-confetti";
-import GalleryGrid from "../components/Gallery/GalleryGrid";
-import { PhotoProvider, PhotoView } from "react-photo-view";
+import React, { useMemo, useState } from "react";
+import { PhotoSlider } from "react-photo-view";
 import "react-photo-view/dist/react-photo-view.css";
+import { FaSearch, FaList, FaTh, FaThLarge, FaSquare, FaExternalLinkAlt, FaGithub } from "react-icons/fa";
 
-import NavbarPage from "../components/layout/NavbarPage/NavbarPage";
-import Footer from "../components/layout/Footer";
-import { ThemeContext } from "../App";
-import { motion, useScroll, useSpring, AnimatePresence } from "framer-motion";
-import { FaSearch, FaThLarge, FaList, FaSort, FaPalette, FaTags, FaEye } from "react-icons/fa";
-import { getAllPortfolioProjects, getPortfolioProject } from "../services/apiService";
+import ProjectGalleryCard from "../components/Gallery/ProjectGalleryCard";
+import { usePortfolioProjects } from "../hooks/usePortfolioProjects";
+import { SORT, getProjectImages, matchesSearch, sortProjects } from "../utils/portfolioUtils";
 
-// Add Google Fonts
-const fontStyles = `
-  @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap');
-`;
+// NOTE: Navbar, progress bar and Footer come from MainLayout (this page is one of its
+// children). The page used to render its own copies too, so they showed up twice.
 
-// Constants
-const CONFETTI_DURATION = 5000;
-const SORT_OPTIONS = {
-  NEWEST: "newest",
-  OLDEST: "oldest",
-  NAME_ASC: "name_asc",
-  NAME_DESC: "name_desc",
+const VIEW = { GRID_1: "grid-1", GRID_2: "grid-2", GRID_3: "grid-3", LIST: "list" };
+
+const GRID_CLASSES = {
+  [VIEW.GRID_1]: "grid-cols-1",
+  [VIEW.GRID_2]: "grid-cols-1 sm:grid-cols-2",
+  [VIEW.GRID_3]: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
+  [VIEW.LIST]: "grid-cols-1",
 };
 
-const VIEW_MODES = {
-  GRID_1: "grid-1",
-  GRID_2: "grid-2",
-  GRID_3: "grid-3",
-  LIST: "list",
-};
+const VIEW_BUTTONS = [
+  { mode: VIEW.GRID_1, label: "1 column", Icon: FaSquare },
+  { mode: VIEW.GRID_2, label: "2 columns", Icon: FaThLarge },
+  { mode: VIEW.GRID_3, label: "3 columns", Icon: FaTh },
+  { mode: VIEW.LIST, label: "List view", Icon: FaList },
+];
 
-// Tooltip Component
-const Tooltip = ({ children, text }) => (
-  <div className="relative group">
-    {children}
-    <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-3 py-1 bg-[var(--background-elevated)] text-[var(--text-primary)] text-sm rounded-md shadow-lg border border-[var(--border-color)] opacity-0 group-hover:opacity-100 transition-opacity duration-200 whitespace-nowrap z-50">
-      {text}
-      <div className="absolute top-full left-1/2 transform -translate-x-1/2 -mt-1 border-4 border-transparent border-t-[var(--background-elevated)]"></div>
-    </div>
+const SkeletonGrid = () => (
+  <div className="grid animate-pulse grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+    {[...Array(6)].map((_, i) => (
+      <div
+        key={i}
+        className="overflow-hidden rounded-xl border border-[var(--border-color)] bg-[var(--background-paper)]"
+      >
+        <div className="aspect-[4/3] bg-[var(--background-elevated)]" />
+        <div className="space-y-3 p-5">
+          <div className="h-3 w-1/4 rounded bg-[var(--background-elevated)]" />
+          <div className="h-5 w-3/4 rounded bg-[var(--background-elevated)]" />
+          <div className="h-3 w-full rounded bg-[var(--background-elevated)]" />
+        </div>
+      </div>
+    ))}
   </div>
 );
 
-// Button animation variants
-const buttonVariants = {
-  initial: { scale: 1 },
-  hover: {
-    scale: 1.05,
-    boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
-    transition: {
-      type: "spring",
-      stiffness: 400,
-      damping: 10,
-    },
-  },
-  tap: {
-    scale: 0.95,
-    transition: {
-      type: "spring",
-      stiffness: 400,
-      damping: 10,
-    },
-  },
-};
-
 const GalleryPage = () => {
-  const { isDarkMode } = useContext(ThemeContext);
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress);
+  const { data: projects = [], isLoading, isError, refetch } = usePortfolioProjects();
 
-  const [galleryData, setGalleryData] = useState([]);
-  const [displayedItems, setDisplayedItems] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [viewMode, setViewMode] = useState(VIEW_MODES.GRID_3);
-  const [sortBy, setSortBy] = useState(SORT_OPTIONS.NEWEST);
-  const [isLoading, setIsLoading] = useState(true);
+  const [sortBy, setSortBy] = useState(SORT.NEWEST);
+  const [viewMode, setViewMode] = useState(VIEW.GRID_3);
   const [selectedCategory, setSelectedCategory] = useState(null);
-  const [datasServer, setDatasServer] = useState([]);
+  const [lightbox, setLightbox] = useState(null); // { project, images, index }
 
-  // Fetch portfolio data
-  useEffect(() => {
-    const fetchPortfolioData = async () => {
-      setIsLoading(true);
-      try {
-        const response = await getAllPortfolioProjects();
-        console.log("✅ Gallery - Portfolio data loaded:", response.data);
-        setDatasServer(response.data || []);
-      } catch (error) {
-        console.error("❌ Gallery - Error fetching portfolio data:", error);
-        setDatasServer([]);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchPortfolioData();
-  }, []);
-
-  // Prepare gallery data from portfolio data
-  useEffect(() => {
-    if (!Array.isArray(datasServer) || datasServer.length === 0) {
-      setGalleryData([]);
-      return;
-    }
-
-    try {
-      const data = datasServer
-        .flatMap((project, projectIndex) => {
-          if (!project.images || !Array.isArray(project.images)) {
-            console.warn(`⚠️ Project ${project.name} has no images array`);
-            return [];
-          }
-
-          return project.images.map(img => ({
-            src: img.fullImageUrl || img.thumbnailUrl || `/images/${img}`,
-            thumbnail: img.thumbnailUrl || img.fullImageUrl || `/images/${img}`,
-            alt: `${project.name} - ${img._id || "image"}`,
-            title: project.name,
-            description: project.category,
-            projectData: {
-              name: project.name,
-              id: project._id || `proj-${projectIndex}`,
-              category: project.category,
-              liveWebsite: project.liveWebsite,
-              liveWebsiteRepo: project.liveWebsiteRepo,
-              liveServersite: project.liveServersite,
-              liveServersiteRepo: project.liveServersiteRepo,
-              technology: project.technology,
-              overview: project.overview,
-            },
-          }));
-        })
-        .sort((a, b) => (b.projectData.id || 0) - (a.projectData.id || 0));
-
-      console.log("✅ Gallery - Processed data:", data.length, "images");
-      setGalleryData(data);
-    } catch (error) {
-      console.error("❌ Gallery - Error processing data:", error);
-      setGalleryData([]);
-    }
-  }, [datasServer]);
-
-  // Filter and sort data
-  const filterAndSortData = useCallback(() => {
-    let filteredData = [...galleryData];
-
-    if (selectedCategory) {
-      filteredData = filteredData.filter(item => item.projectData.category === selectedCategory);
-    }
-
-    if (searchQuery) {
-      const query = searchQuery.toLowerCase();
-      filteredData = filteredData.filter(
-        item =>
-          item.title.toLowerCase().includes(query) ||
-          item.projectData.category.toLowerCase().includes(query) ||
-          (item.projectData.technology &&
-            typeof item.projectData.technology === "string" &&
-            item.projectData.technology.toLowerCase().includes(query)) ||
-          (Array.isArray(item.projectData.technology) &&
-            item.projectData.technology[0] &&
-            item.projectData.technology[0].toLowerCase().includes(query))
-      );
-    }
-
-    switch (sortBy) {
-      case SORT_OPTIONS.NEWEST:
-        filteredData.sort((a, b) => (b.projectData.id || 0) - (a.projectData.id || 0));
-        break;
-      case SORT_OPTIONS.OLDEST:
-        filteredData.sort((a, b) => (a.projectData.id || 0) - (b.projectData.id || 0));
-        break;
-      case SORT_OPTIONS.NAME_ASC:
-        filteredData.sort((a, b) => a.title.localeCompare(b.title));
-        break;
-      case SORT_OPTIONS.NAME_DESC:
-        filteredData.sort((a, b) => b.title.localeCompare(a.title));
-        break;
-      default:
-        break;
-    }
-    setDisplayedItems(filteredData);
-  }, [searchQuery, sortBy, selectedCategory, galleryData]);
-
-  useEffect(() => {
-    filterAndSortData();
-  }, [filterAndSortData]);
-
-  const uniqueCategories = Array.from(new Set(galleryData.map(item => item.projectData.category)));
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.05 } },
-  };
-
-  const LoadingSkeleton = () => (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 animate-pulse">
-      {[...Array(8)].map((_, i) => (
-        <div key={i} className="aspect-[4/3] bg-[var(--background-elevated)] rounded-lg"></div>
-      ))}
-    </div>
+  // One entry per project (projects without photos are not shown in a photo gallery)
+  const entries = useMemo(
+    () =>
+      projects
+        .map(project => ({ project, images: getProjectImages(project) }))
+        .filter(entry => entry.images.length > 0),
+    [projects]
   );
 
+  const categories = useMemo(() => {
+    const counts = new Map();
+    entries.forEach(({ project }) => {
+      if (project.category) counts.set(project.category, (counts.get(project.category) || 0) + 1);
+    });
+    return Array.from(counts, ([name, count]) => ({ name, count }));
+  }, [entries]);
+
+  const visibleEntries = useMemo(() => {
+    const filtered = entries.filter(
+      ({ project }) =>
+        (!selectedCategory || project.category === selectedCategory) &&
+        matchesSearch(project, searchQuery)
+    );
+    const order = new Map(sortProjects(filtered.map(e => e.project), sortBy).map((p, i) => [p, i]));
+    return filtered.sort((a, b) => order.get(a.project) - order.get(b.project));
+  }, [entries, selectedCategory, searchQuery, sortBy]);
+
+  const totalPhotos = useMemo(
+    () => visibleEntries.reduce((sum, e) => sum + e.images.length, 0),
+    [visibleEntries]
+  );
+
+  const clearFilters = () => {
+    setSearchQuery("");
+    setSelectedCategory(null);
+  };
+
+  const chipClass = active =>
+    `whitespace-nowrap rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-main)] ${
+      active
+        ? "border-[var(--primary-main)] bg-[var(--primary-main)] text-white"
+        : "border-[var(--border-color)] bg-[var(--background-paper)] text-[var(--text-primary)] hover:bg-[var(--background-elevated)]"
+    }`;
+
   return (
-    <div className="flex flex-col min-h-screen bg-[var(--background-default)] text-[var(--text-primary)]">
-      <style>{fontStyles}</style>
+    <div className="bg-[var(--background-default)] text-[var(--text-primary)]">
+      <div className="container mx-auto px-4 pb-16 pt-6 sm:pt-10">
+        {/* Header */}
+        <header className="mb-8 text-center">
+          <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-[var(--primary-main)]">
+            Portfolio
+          </p>
+          <h1 className="mb-3 text-3xl font-bold sm:text-4xl lg:text-5xl">
+            Project{" "}
+            <span className="bg-gradient-to-r from-[var(--primary-main)] to-[var(--secondary-main)] bg-clip-text text-transparent">
+              Gallery
+            </span>
+          </h1>
+          <p className="mx-auto max-w-2xl text-[var(--text-secondary)]">
+            Screenshots of the web projects I have built. Tap a project to browse its photos, or
+            open the live site and source code.
+          </p>
+        </header>
 
-      <div className="fixed top-0 left-0 right-0 z-50">
-        <NavbarPage />
-      </div>
-
-      {/* Progress Bar */}
-      <motion.div
-        className="fixed left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-cyan-400 z-40"
-        style={{
-          scaleX,
-          transformOrigin: "0%",
-          top: "3.5rem",
-        }}
-      />
-
-      <main className="flex-grow bg-[var(--background-default)] pt-20">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex flex-col md:flex-row gap-6">
-            {/* Sidebar for Categories */}
-            <div className="w-full md:w-64 lg:w-72 shrink-0">
-              <div className="sticky top-24 bg-[var(--background-paper)] dark:bg-[var(--background-elevated)] rounded-lg shadow-md border border-[var(--border-color)] p-4">
-                <h3 className="text-lg font-semibold text-[var(--text-primary)] mb-4 flex items-center">
-                  <FaTags className="mr-2" /> Categories
-                </h3>
-                <div className="space-y-2">
-                  <button
-                    onClick={() => setSelectedCategory(null)}
-                    className={`w-full text-left px-4 py-2 rounded-md transition-colors duration-200 ${
-                      selectedCategory === null
-                        ? "bg-[var(--primary-main)] text-white"
-                        : "text-[var(--text-primary)] hover:bg-[var(--background-elevated)]"
-                    }`}
-                  >
-                    All Projects
-                  </button>
-                  {uniqueCategories.map(category => (
-                    <button
-                      key={category}
-                      onClick={() => setSelectedCategory(category)}
-                      className={`w-full text-left px-4 py-2 rounded-md transition-colors duration-200 ${
-                        selectedCategory === category
-                          ? "bg-[var(--primary-main)] text-white"
-                          : "text-[var(--text-primary)] hover:bg-[var(--background-elevated)]"
-                      }`}
-                    >
-                      {category}
-                    </button>
-                  ))}
-                </div>
-              </div>
+        {/* Controls */}
+        <div className="mb-6 space-y-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+            <div className="relative flex-1">
+              <FaSearch
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder="Search by name, category or technology..."
+                aria-label="Search projects"
+                className="w-full rounded-lg border border-[var(--border-color)] bg-[var(--background-paper)] py-2.5 pl-10 pr-4 text-[var(--text-primary)] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[var(--primary-main)]"
+              />
             </div>
 
-            {/* Main Content */}
-            <div className="flex-1">
-              {/* Header Section */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6 }}
-                className="bg-[var(--background-paper)]/50 backdrop-blur-sm rounded-2xl shadow-[var(--shadow-lg)] border border-[var(--border-color)] p-6 mb-6"
-              >
-                <motion.h1
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.2 }}
-                  className="text-3xl md:text-4xl lg:text-5xl font-bold text-center mb-8 text-[var(--text-primary)]"
+            {/* Always visible (the old one only appeared on hover, so it never showed on phones) */}
+            <select
+              value={sortBy}
+              onChange={e => setSortBy(e.target.value)}
+              aria-label="Sort projects"
+              className="rounded-lg border border-[var(--border-color)] bg-[var(--background-paper)] px-3 py-2.5 text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-main)]"
+            >
+              <option value={SORT.NEWEST}>Newest first</option>
+              <option value={SORT.OLDEST}>Oldest first</option>
+              <option value={SORT.NAME_ASC}>Name A–Z</option>
+              <option value={SORT.NAME_DESC}>Name Z–A</option>
+            </select>
+
+            <div
+              className="hidden overflow-hidden rounded-lg border border-[var(--border-color)] sm:flex"
+              role="group"
+              aria-label="Layout"
+            >
+              {VIEW_BUTTONS.map(({ mode, label, Icon }) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => setViewMode(mode)}
+                  aria-label={label}
+                  aria-pressed={viewMode === mode}
+                  title={label}
+                  className={`px-3 py-2.5 transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary-main)] ${
+                    viewMode === mode
+                      ? "bg-[var(--primary-main)] text-white"
+                      : "bg-[var(--background-paper)] text-[var(--text-primary)] hover:bg-[var(--background-elevated)]"
+                  }`}
                 >
-                  Project{" "}
-                  <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--primary-main)] to-[var(--secondary-main)] dark:from-[var(--primary-light)] dark:to-[var(--secondary-light)]">
-                    Gallery
-                  </span>
-                </motion.h1>
-
-                <motion.p
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.4 }}
-                  className="text-center text-[var(--text-secondary)] mb-8 max-w-2xl mx-auto"
-                >
-                  Explore my portfolio of web development projects. Click on any image to view
-                  details and access live demos.
-                </motion.p>
-
-                {/* Controls Section */}
-                <div className="flex flex-col sm:flex-row gap-4 items-center justify-between mb-6">
-                  {/* Search Bar */}
-                  <div className="relative flex-1 max-w-md">
-                    <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[var(--text-secondary)]" />
-                    <input
-                      type="text"
-                      placeholder="Search projects..."
-                      value={searchQuery}
-                      onChange={e => setSearchQuery(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2 bg-[var(--background-elevated)] border border-[var(--border-color)] rounded-lg focus:outline-none focus:ring-2 focus:ring-[var(--primary-main)] focus:border-transparent text-[var(--text-primary)]"
-                    />
-                  </div>
-
-                  {/* View Mode Controls */}
-                  <div className="flex items-center gap-2">
-                    <Tooltip text="Grid 1 Column">
-                      <motion.button
-                        variants={buttonVariants}
-                        initial="initial"
-                        whileHover="hover"
-                        whileTap="tap"
-                        onClick={() => setViewMode(VIEW_MODES.GRID_1)}
-                        className={`p-2 rounded-lg transition-all duration-300 ${
-                          viewMode === VIEW_MODES.GRID_1
-                            ? "bg-[var(--primary-main)] text-white"
-                            : "bg-[var(--background-elevated)] text-[var(--text-primary)] hover:bg-[var(--background-paper)]"
-                        }`}
-                      >
-                        <div className="w-4 h-4 grid grid-cols-1 gap-0.5">
-                          <div className="w-full h-full bg-current rounded-sm"></div>
-                        </div>
-                      </motion.button>
-                    </Tooltip>
-
-                    <Tooltip text="Grid 2 Columns">
-                      <motion.button
-                        variants={buttonVariants}
-                        initial="initial"
-                        whileHover="hover"
-                        whileTap="tap"
-                        onClick={() => setViewMode(VIEW_MODES.GRID_2)}
-                        className={`p-2 rounded-lg transition-all duration-300 ${
-                          viewMode === VIEW_MODES.GRID_2
-                            ? "bg-[var(--primary-main)] text-white"
-                            : "bg-[var(--background-elevated)] text-[var(--text-primary)] hover:bg-[var(--background-paper)]"
-                        }`}
-                      >
-                        <div className="w-4 h-4 grid grid-cols-2 gap-0.5">
-                          <div className="w-full h-full bg-current rounded-sm"></div>
-                          <div className="w-full h-full bg-current rounded-sm"></div>
-                        </div>
-                      </motion.button>
-                    </Tooltip>
-
-                    <Tooltip text="Grid 3+ Columns">
-                      <motion.button
-                        variants={buttonVariants}
-                        initial="initial"
-                        whileHover="hover"
-                        whileTap="tap"
-                        onClick={() => setViewMode(VIEW_MODES.GRID_3)}
-                        className={`p-2 rounded-lg transition-all duration-300 ${
-                          viewMode === VIEW_MODES.GRID_3
-                            ? "bg-[var(--primary-main)] text-white"
-                            : "bg-[var(--background-elevated)] text-[var(--text-primary)] hover:bg-[var(--background-paper)]"
-                        }`}
-                      >
-                        <FaThLarge />
-                      </motion.button>
-                    </Tooltip>
-
-                    <Tooltip text="List View">
-                      <motion.button
-                        variants={buttonVariants}
-                        initial="initial"
-                        whileHover="hover"
-                        whileTap="tap"
-                        onClick={() => setViewMode(VIEW_MODES.LIST)}
-                        className={`p-2 rounded-lg transition-all duration-300 ${
-                          viewMode === VIEW_MODES.LIST
-                            ? "bg-[var(--primary-main)] text-white"
-                            : "bg-[var(--background-elevated)] text-[var(--text-primary)] hover:bg-[var(--background-paper)]"
-                        }`}
-                      >
-                        <FaList />
-                      </motion.button>
-                    </Tooltip>
-
-                    {/* Sort Dropdown */}
-                    <div className="relative group">
-                      <Tooltip text="Sort Options">
-                        <motion.button
-                          variants={buttonVariants}
-                          initial="initial"
-                          whileHover="hover"
-                          whileTap="tap"
-                          className="p-2 rounded-lg bg-[var(--background-elevated)] text-[var(--text-primary)] hover:bg-[var(--background-paper)] transition-all duration-300"
-                        >
-                          <FaSort />
-                        </motion.button>
-                      </Tooltip>
-                      <div className="absolute right-0 top-full mt-1 bg-[var(--background-elevated)] border border-[var(--border-color)] rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-50 min-w-[150px]">
-                        <select
-                          value={sortBy}
-                          onChange={e => setSortBy(e.target.value)}
-                          className="w-full bg-transparent border-none px-3 py-2 text-[var(--text-primary)] focus:outline-none cursor-pointer"
-                        >
-                          <option value={SORT_OPTIONS.NEWEST}>Newest First</option>
-                          <option value={SORT_OPTIONS.OLDEST}>Oldest First</option>
-                          <option value={SORT_OPTIONS.NAME_ASC}>Name A-Z</option>
-                          <option value={SORT_OPTIONS.NAME_DESC}>Name Z-A</option>
-                        </select>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Results Count */}
-                <div className="text-center text-[var(--text-secondary)] text-sm">
-                  Showing {displayedItems.length} of {galleryData.length} projects
-                </div>
-              </motion.div>
-
-              {/* Gallery Content */}
-              <motion.div
-                variants={containerVariants}
-                initial="hidden"
-                animate="visible"
-                className="bg-[var(--background-paper)]/50 backdrop-blur-sm rounded-2xl shadow-[var(--shadow-lg)] border border-[var(--border-color)] p-6"
-              >
-                {isLoading ? (
-                  <LoadingSkeleton />
-                ) : (
-                  <GalleryGrid images={displayedItems} viewMode={viewMode} />
-                )}
-              </motion.div>
+                  <Icon aria-hidden="true" />
+                </button>
+              ))}
             </div>
           </div>
-        </div>
-      </main>
 
-      <Footer />
+          {/* Category chips: one scrollable row instead of a sidebar */}
+          {categories.length > 0 && (
+            <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+              <button
+                type="button"
+                onClick={() => setSelectedCategory(null)}
+                aria-pressed={selectedCategory === null}
+                className={chipClass(selectedCategory === null)}
+              >
+                All ({entries.length})
+              </button>
+              {categories.map(({ name, count }) => (
+                <button
+                  key={name}
+                  type="button"
+                  onClick={() => setSelectedCategory(name)}
+                  aria-pressed={selectedCategory === name}
+                  className={chipClass(selectedCategory === name)}
+                >
+                  {name} ({count})
+                </button>
+              ))}
+            </div>
+          )}
+
+          {!isLoading && !isError && (
+            <p className="text-sm text-[var(--text-secondary)]" aria-live="polite">
+              Showing {visibleEntries.length} of {entries.length} projects · {totalPhotos} photos
+            </p>
+          )}
+        </div>
+
+        {/* Content */}
+        {isLoading ? (
+          <SkeletonGrid />
+        ) : isError ? (
+          <div className="rounded-xl border border-[var(--border-color)] bg-[var(--background-paper)] p-10 text-center">
+            <p className="mb-4 text-[var(--text-secondary)]">Could not load the projects.</p>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="rounded-lg bg-[var(--primary-main)] px-4 py-2 text-white hover:bg-[var(--primary-dark)]"
+            >
+              Try again
+            </button>
+          </div>
+        ) : visibleEntries.length === 0 ? (
+          <div className="rounded-xl border border-[var(--border-color)] bg-[var(--background-paper)] p-10 text-center">
+            <p className="mb-4 text-[var(--text-secondary)]">No projects match your search.</p>
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="rounded-lg border border-[var(--border-color)] px-4 py-2 text-[var(--text-primary)] hover:bg-[var(--background-elevated)]"
+            >
+              Clear filters
+            </button>
+          </div>
+        ) : (
+          <div className={`grid gap-6 ${GRID_CLASSES[viewMode]}`}>
+            {visibleEntries.map(({ project, images }) => (
+              <ProjectGalleryCard
+                key={project._id || project.name}
+                project={project}
+                images={images}
+                isList={viewMode === VIEW.LIST}
+                onOpen={index => setLightbox({ project, images, index })}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* One lightbox for the whole page: browses ALL photos of the chosen project */}
+      <PhotoSlider
+        images={lightbox ? lightbox.images.map(img => ({ src: img.src, key: img.key })) : []}
+        visible={!!lightbox}
+        index={lightbox ? lightbox.index : 0}
+        onIndexChange={index => setLightbox(prev => (prev ? { ...prev, index } : prev))}
+        onClose={() => setLightbox(null)}
+        maskOpacity={0.88}
+        bannerVisible={false}
+        overlayRender={({ index }) =>
+          lightbox ? (
+            <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 bg-gradient-to-t from-black/80 to-transparent px-4 pb-4 pt-10 text-center text-white">
+              <div className="text-sm font-semibold sm:text-base">{lightbox.project.name}</div>
+              <div className="text-xs text-gray-300">
+                {index + 1} / {lightbox.images.length}
+              </div>
+              <div className="flex flex-wrap justify-center gap-2" onClick={e => e.stopPropagation()}>
+                {lightbox.project.liveWebsite && (
+                  <a
+                    href={lightbox.project.liveWebsite}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full bg-white/90 px-3 py-1 text-xs font-medium text-black hover:bg-white"
+                  >
+                    <FaExternalLinkAlt size={10} aria-hidden="true" /> Live
+                  </a>
+                )}
+                {lightbox.project.liveWebsiteRepo && (
+                  <a
+                    href={lightbox.project.liveWebsiteRepo}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full border border-white/60 px-3 py-1 text-xs font-medium hover:bg-white/10"
+                  >
+                    <FaGithub size={12} aria-hidden="true" /> GitHub
+                  </a>
+                )}
+              </div>
+            </div>
+          ) : null
+        }
+      />
     </div>
   );
 };

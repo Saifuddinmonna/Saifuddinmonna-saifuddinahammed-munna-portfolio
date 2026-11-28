@@ -16,7 +16,7 @@ import {
 import { FaArrowLeft, FaArrowRight } from "react-icons/fa";
 import TinyMCEViewer from "../ui/TinyMCEViewer";
 import BlogPagination from "../ui/BlogPagination";
-import { useBlogPagination } from "../../hooks/useBlogPagination";
+import { useContinuousPages } from "../../hooks/useContinuousPages";
 import ReadingProgress from "./ReadingProgress";
 import "../ui/BlogPagination.css";
 
@@ -108,51 +108,35 @@ const BlogPost = () => {
     }
   }, [post?.content]);
 
-  // Initialize pagination hook
+  // Whole post is rendered once (normalized once per post) and scrolls as one document
+  const fullHtml = useMemo(
+    () => (post?.content ? normalizeInternalAnchors(post.content) : ""),
+    [post?.content]
+  );
+
+  // Memoized so scroll-driven page changes never re-render the big HTML
+  const contentView = useMemo(
+    () => <TinyMCEViewer content={fullHtml} className="blog-content-viewer" debug={false} />,
+    [fullHtml]
+  );
+
+  // "Pages" follow the scroll position live; clicking a page smooth-scrolls to its start
   const {
     currentPage,
     totalPages,
-    currentPageContent,
+    goToPage,
     currentPageWordCount,
     currentPageReadTime,
-    isLoading: paginationLoading,
-    goToPage,
-    goToNextPage,
-    goToPreviousPage,
-    goToFirstPage,
-    goToLastPage,
     hasNextPage,
     hasPreviousPage,
-    isFirstPage,
-    isLastPage,
-  } = useBlogPagination(post?.content, 250, 200); // 250 words per page, minimum 200 - standard reading
+  } = useContinuousPages(contentContainerRef, fullHtml, 250, 200);
 
-  // Normalize once per page change (not on every render)
-  const pageHtml = useMemo(
-    () => normalizeInternalAnchors(currentPageContent || ""),
-    [currentPageContent]
-  );
-
-  // --- PDF-reader navigation ---
-
-  // Change page and bring the reader back to the start of the new page.
-  // The window is the only scroller now, so progress is always measured correctly.
-  const goToPageAndScrollTop = pageNumber => {
-    goToPage(pageNumber);
-    requestAnimationFrame(() => {
-      const el = contentContainerRef.current;
-      if (!el) return;
-      const top = el.getBoundingClientRect().top + window.pageYOffset - 130;
-      window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
-    });
-  };
-
-  // Page button click handlers
-  const handlePageChange = pageNumber => goToPageAndScrollTop(pageNumber);
-  const handleNextPage = () => goToPageAndScrollTop(Math.min(currentPage + 1, totalPages));
-  const handlePreviousPage = () => goToPageAndScrollTop(Math.max(currentPage - 1, 1));
-  const handleFirstPage = () => goToPageAndScrollTop(1);
-  const handleLastPage = () => goToPageAndScrollTop(totalPages);
+  const paginationLoading = false;
+  const handlePageChange = pageNumber => goToPage(pageNumber);
+  const handleNextPage = () => goToPage(Math.min(currentPage + 1, totalPages));
+  const handlePreviousPage = () => goToPage(Math.max(currentPage - 1, 1));
+  const handleFirstPage = () => goToPage(1);
+  const handleLastPage = () => goToPage(totalPages);
 
   // Keyboard navigation (arrow keys)
   useEffect(() => {
@@ -507,12 +491,12 @@ const BlogPost = () => {
               )}
             </div>
 
-            {/* Blog Content - the page itself scrolls (no nested scroll box) */}
+            {/* Blog Content - full post, one continuous scroll */}
             <div
               ref={contentContainerRef}
               className="prose prose-base sm:prose-lg max-w-none text-[var(--text-primary)] mb-8 blog-content-with-scroll min-h-[50vh]"
             >
-              <TinyMCEViewer content={pageHtml} className="blog-content-viewer" debug={false} />
+              {contentView}
             </div>
 
             {/* Fixed Pagination Controls - Bottom */}

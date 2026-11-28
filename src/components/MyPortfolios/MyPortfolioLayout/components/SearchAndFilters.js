@@ -1,7 +1,112 @@
-import React from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { FaSearch, FaThLarge, FaList, FaSort, FaPalette } from "react-icons/fa";
 import Tooltip from "./Tooltip";
+
+/**
+ * Card-style picker.
+ *
+ * Why it used to hide under the cards: the menu was `absolute` inside a framer-motion
+ * wrapper that gets `transform: scale()` on hover. A transformed element creates its own
+ * stacking context, so the menu's z-[999] only counted INSIDE that wrapper and the cards
+ * rendered later in the page painted on top of it.
+ * Fix: render the menu in a portal on <body> (fixed position, above everything).
+ */
+const StyleMenu = ({ currentStyle, setCurrentStyle, STYLE_OPTIONS, buttonVariants, commonButtonStyles }) => {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState({ top: 0, right: 0 });
+  const buttonRef = useRef(null);
+  const menuRef = useRef(null);
+
+  const close = useCallback(() => setOpen(false), []);
+
+  const toggle = () => {
+    if (!open && buttonRef.current) {
+      const rect = buttonRef.current.getBoundingClientRect();
+      setPos({ top: rect.bottom + 8, right: Math.max(8, window.innerWidth - rect.right) });
+    }
+    setOpen(v => !v);
+  };
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = e => {
+      if (menuRef.current?.contains(e.target) || buttonRef.current?.contains(e.target)) return;
+      close();
+    };
+    const onKeyDown = e => {
+      if (e.key === "Escape") close();
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("touchstart", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, true);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("touchstart", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("resize", close);
+      window.removeEventListener("scroll", close, true);
+    };
+  }, [open, close]);
+
+  return (
+    <>
+      <motion.div
+        className="relative"
+        variants={buttonVariants}
+        initial="initial"
+        whileHover="hover"
+        whileTap="tap"
+      >
+        <button
+          ref={buttonRef}
+          type="button"
+          onClick={toggle}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          className={`px-4 py-2 rounded-md bg-[var(--background-paper)] text-[var(--text-primary)] border border-[var(--border-color)] hover:bg-[var(--background-elevated)] ${commonButtonStyles}`}
+        >
+          <FaPalette className="h-4 w-4 inline-block mr-2" />
+          <span>Style: {currentStyle}</span>
+        </button>
+      </motion.div>
+
+      {open &&
+        createPortal(
+          <div
+            ref={menuRef}
+            role="menu"
+            style={{ position: "fixed", top: pos.top, right: pos.right, zIndex: 9999 }}
+            className="w-48 overflow-hidden bg-[var(--background-paper)] rounded-md shadow-lg border border-[var(--border-color)]"
+          >
+            {Object.values(STYLE_OPTIONS).map(style => (
+              <button
+                key={style}
+                type="button"
+                role="menuitemradio"
+                aria-checked={currentStyle === style}
+                onClick={() => {
+                  setCurrentStyle(style);
+                  close();
+                }}
+                className={`w-full text-left px-4 py-2 transition-colors duration-150 ${
+                  currentStyle === style
+                    ? "bg-[var(--primary-main)] text-white"
+                    : "text-[var(--text-primary)] hover:bg-[var(--background-elevated)]"
+                }`}
+              >
+                {style.charAt(0).toUpperCase() + style.slice(1)}
+              </button>
+            ))}
+          </div>,
+          document.body
+        )}
+    </>
+  );
+};
 
 const SearchAndFilters = ({
   searchQuery,
@@ -18,8 +123,6 @@ const SearchAndFilters = ({
   buttonVariants,
   commonButtonStyles,
 }) => {
-  const [styleMenuOpen, setStyleMenuOpen] = React.useState(false);
-
   return (
     <div className="mb-6 flex flex-wrap items-center gap-4">
       {/* Search Input */}
@@ -63,49 +166,15 @@ const SearchAndFilters = ({
         </motion.div>
       </Tooltip>
 
-      {/* Style Preview Button */}
+      {/* Card style picker (all 5 styles stay available) */}
       <Tooltip text="Change the visual style of project cards">
-        <motion.div
-          className="relative"
-          variants={buttonVariants}
-          initial="initial"
-          whileHover="hover"
-          whileTap="tap"
-        >
-          <button
-            type="button"
-            onClick={() => setStyleMenuOpen(v => !v)}
-            className={`px-4 py-2 rounded-md bg-[var(--background-paper)] text-[var(--text-primary)] border border-[var(--border-color)] hover:bg-[var(--background-elevated)] ${commonButtonStyles}`}
-          >
-            <FaPalette className="h-4 w-4 inline-block mr-2" />
-            <span>Style: {currentStyle}</span>
-          </button>
-          <div
-            className={`absolute right-0 mt-2 w-48 bg-[var(--background-paper)] rounded-md shadow-lg border border-[var(--border-color)] z-[999] transform transition-all duration-300 origin-top-right ${
-              styleMenuOpen ? "" : "hidden"
-            }`}
-            onMouseLeave={() => setStyleMenuOpen(false)}
-          >
-            {Object.values(STYLE_OPTIONS).map(style => (
-              <motion.button
-                key={style}
-                onClick={() => {
-                  setCurrentStyle(style);
-                  setStyleMenuOpen(false);
-                }}
-                className={`w-full text-left px-4 py-2 hover:bg-[var(--background-elevated)] ${
-                  currentStyle === style
-                    ? "bg-[var(--primary-main)] text-white"
-                    : "text-[var(--text-primary)]"
-                } ${commonButtonStyles}`}
-                whileHover={{ x: 5 }}
-                transition={{ type: "spring", stiffness: 400, damping: 10 }}
-              >
-                {style.charAt(0).toUpperCase() + style.slice(1)}
-              </motion.button>
-            ))}
-          </div>
-        </motion.div>
+        <StyleMenu
+          currentStyle={currentStyle}
+          setCurrentStyle={setCurrentStyle}
+          STYLE_OPTIONS={STYLE_OPTIONS}
+          buttonVariants={buttonVariants}
+          commonButtonStyles={commonButtonStyles}
+        />
       </Tooltip>
 
       {/* View Mode Buttons */}

@@ -186,7 +186,7 @@ const TinyMCEViewer = ({ content = "", className = "", debug = false, ...props }
       />
 
       {/* Debug Toggle Button */}
-      {!showDebug && (
+      {!showDebug && debug && (
         <button
           onClick={() => setShowDebug(true)}
           className="fixed bottom-4 right-4 bg-gray-800 text-white p-2 rounded-full text-xs opacity-50 hover:opacity-100"

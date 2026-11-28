@@ -24,6 +24,7 @@ export const theme = {
       light: "rgb(229, 231, 235)", // gray-200
       main: "rgb(209, 213, 219)", // gray-300
       dark: "rgb(156, 163, 175)", // gray-400
+      color: "rgb(209, 213, 219)", // alias used as var(--border-color) across portfolio/gallery pages
     },
     shadow: {
       sm: "0 1px 2px 0 rgb(0 0 0 / 0.05)",
@@ -67,6 +68,7 @@ export const theme = {
       light: "rgb(71, 85, 105)", // slate-600
       main: "rgb(51, 65, 85)", // slate-700
       dark: "rgb(30, 41, 59)", // slate-800
+      color: "rgb(51, 65, 85)", // alias used as var(--border-color) across portfolio/gallery pages
     },
     shadow: {
       sm: "0 1px 2px 0 rgb(0 0 0 / 0.4)",

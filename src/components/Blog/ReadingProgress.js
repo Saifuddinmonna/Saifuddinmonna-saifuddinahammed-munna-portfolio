@@ -8,7 +8,7 @@ const NAVBAR_HEIGHT = 64; // fixed navbar is h-16
  * Works with the normal window scroll, updates on every animation frame while
  * scrolling and on resize, and only sets state when the value really changes.
  */
-const useScrollFraction = (contentRef, resetKey) => {
+const useScrollFraction = contentRef => {
   const [fraction, setFraction] = useState(0);
 
   useEffect(() => {
@@ -30,8 +30,8 @@ const useScrollFraction = (contentRef, resetKey) => {
         next = (NAVBAR_HEIGHT - rect.top) / scrollable;
       }
       next = Math.max(0, Math.min(1, next));
-      // round to 0.5% steps: smooth enough, avoids needless renders
-      next = Math.round(next * 200) / 200;
+      // 0.1% steps: looks continuous, avoids needless renders
+      next = Math.round(next * 1000) / 1000;
       setFraction(prev => (prev === next ? prev : next));
     };
 
@@ -47,14 +47,14 @@ const useScrollFraction = (contentRef, resetKey) => {
       window.removeEventListener("resize", onScroll);
       if (rafId !== null) window.cancelAnimationFrame(rafId);
     };
-  }, [contentRef, resetKey]);
+  }, [contentRef]);
 
   return fraction;
 };
 
 /**
  * Live reading progress.
- * overall % = (finished pages + scrolled part of current page) / total pages
+ * overall % = how far the reader has scrolled through the WHOLE post (live)
  */
 const ReadingProgress = ({
   contentRef,
@@ -64,16 +64,12 @@ const ReadingProgress = ({
   currentPageWordCount,
 }) => {
   const [showBar, setShowBar] = useState(true);
-  const fraction = useScrollFraction(contentRef, currentPage);
+  const fraction = useScrollFraction(contentRef);
 
   if (totalPages <= 1) return null;
 
-  const overall = Math.max(
-    0,
-    Math.min(100, (((currentPage - 1) + fraction) / totalPages) * 100)
-  );
+  const overall = fraction * 100;
   const overallText = Math.round(overall);
-  const pageText = Math.round(fraction * 100);
 
   return (
     <>
@@ -102,7 +98,6 @@ const ReadingProgress = ({
           <div className="text-xs font-semibold text-[var(--primary-main)] mt-1">
             {overallText}%
           </div>
-          <div className="text-[10px] text-[var(--text-secondary)]">this page {pageText}%</div>
         </div>
       </div>
 

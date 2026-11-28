@@ -12,6 +12,7 @@ export const useBlogPagination = (content, wordsPerPage = 250, minWordsPerPage =
 
   // Split content into pages
   const paginatedContent = useMemo(() => {
+
     if (!content) return { pages: [], totalPages: 0, totalWords: 0, wordCounts: [] };
 
     // Remove HTML tags and get plain text for word counting
