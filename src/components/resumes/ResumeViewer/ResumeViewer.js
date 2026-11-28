@@ -1,7 +1,6 @@
-import React, { useState, useEffect, lazy, Suspense, useRef } from "react";
-import { motion } from "framer-motion";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { Helmet } from "react-helmet";
 import "react-pdf/dist/esm/Page/AnnotationLayer.css";
 import "react-pdf/dist/esm/Page/TextLayer.css";
@@ -9,10 +8,10 @@ import "./ResumeViewer.css";
 import { resumeAPI, resumeApiPdf, resumeApiDoxc } from "../../../services/apiService";
 import TinyMCEViewer from "../../ui/TinyMCEViewer";
 import DocxViewer from "../../ui/DocxViewer";
-// Set up PDF.js worker
+
+// PDF.js worker (version in /public matches react-pdf's pdfjs-dist 4.8.69)
 pdfjs.GlobalWorkerOptions.workerSrc = `${process.env.PUBLIC_URL || ""}/pdf.worker.min.js`;
 
-// Format date utility
 const formatDate = dateString => {
   if (!dateString) return "N/A";
   return new Date(dateString).toLocaleDateString(undefined, {
@@ -22,114 +21,286 @@ const formatDate = dateString => {
   });
 };
 
+const TAB_ORDER = ["pdf", "html", "docx", "video", "text"];
+
+const getAvailableTabs = resume => {
+  if (!resume) return [];
+  const has = {
+    pdf: !!resume.pdfFile?.url,
+    html: !!resume.htmlFile?.url,
+    docx: !!resume.docxFile?.url,
+    video: !!resume.videoFile?.url,
+    text: !!resume.textContent,
+  };
+  const titles = { pdf: "PDF", html: "HTML", docx: "DOCX", video: "Video", text: "Text" };
+  return TAB_ORDER.filter(id => has[id]).map(id => ({ id, title: titles[id] }));
+};
+
+// ---------- shared small UI pieces (all colors come from the theme CSS variables) ----------
+const cardClass =
+  "rounded-xl border border-[var(--border-color)] bg-[var(--background-paper)] shadow-[var(--shadow-lg)] overflow-hidden";
+
+const CardHeader = ({ children }) => (
+  <div className="bg-gradient-to-r from-[var(--primary-dark)] to-[var(--secondary-dark)] px-4 py-3">
+    <h2 className="text-lg md:text-xl font-bold text-white tracking-wide">{children}</h2>
+  </div>
+);
+
+const InfoRow = ({ label, children }) => (
+  <p className="text-base leading-relaxed text-[var(--text-secondary)]">
+    <span className="font-semibold text-[var(--text-primary)]">{label}: </span>
+    {children}
+  </p>
+);
+
+const btnBase =
+  "inline-flex items-center justify-center px-4 py-2 text-base font-semibold rounded-lg shadow transition focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--primary-main)]";
+
+// ---------- PDF viewer: owns all PDF state, so nothing outside can reset it ----------
+const PdfViewer = ({ url, downloadUrl }) => {
+  const [numPages, setNumPages] = useState(null);
+  const [zoom, setZoom] = useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [loadError, setLoadError] = useState(false);
+  const [containerWidth, setContainerWidth] = useState(0);
+  const scrollRef = useRef(null);
+  const pageRefs = useRef([]);
+
+  // Fit the page to the available width (works on phones too)
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return undefined;
+    const update = () => setContainerWidth(el.clientWidth);
+    update();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", update);
+      return () => window.removeEventListener("resize", update);
+    }
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const baseWidth = Math.max(Math.min(containerWidth - 24, 900), 280);
+
+  const scrollToPage = useCallback(
+    n => {
+      const container = scrollRef.current;
+      const target = pageRefs.current[n - 1];
+      if (!container || !target) return;
+      container.scrollTo({ top: target.offsetTop - 8, behavior: "smooth" });
+      setCurrentPage(n);
+    },
+    []
+  );
+
+  // Keep "Page X of Y" in sync while the visitor scrolls
+  const handleScroll = () => {
+    const container = scrollRef.current;
+    if (!container || !numPages) return;
+    const mid = container.scrollTop + container.clientHeight / 3;
+    let page = 1;
+    pageRefs.current.forEach((el, i) => {
+      if (el && el.offsetTop <= mid) page = i + 1;
+    });
+    setCurrentPage(prev => (prev === page ? prev : page));
+  };
+
+  const zoomButton =
+    "px-3 py-1.5 text-base font-semibold rounded-md bg-white/15 text-white hover:bg-white/30 transition disabled:opacity-40";
+
+  if (loadError) {
+    return (
+      <div className="p-8 text-center text-[var(--text-primary)]">
+        <p className="text-lg mb-4">The PDF preview could not be loaded.</p>
+        <div className="flex flex-wrap gap-3 justify-center">
+          <a
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`${btnBase} bg-[var(--primary-dark)] text-white`}
+          >
+            Open PDF in new tab
+          </a>
+          <a href={downloadUrl} download className={`${btnBase} bg-red-600 text-white`}>
+            Download PDF
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col w-full">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[var(--primary-dark)] to-[var(--secondary-dark)] px-4 py-3">
+        <p className="text-base md:text-lg font-bold text-white">
+          {numPages ? `Page ${currentPage} of ${numPages}` : "Loading PDF..."}
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            className={zoomButton}
+            onClick={() => setZoom(z => Math.max(+(z - 0.1).toFixed(2), 0.5))}
+            aria-label="Zoom out"
+          >
+            −
+          </button>
+          <button className={zoomButton} onClick={() => setZoom(1)} aria-label="Fit to width">
+            {Math.round(zoom * 100)}%
+          </button>
+          <button
+            className={zoomButton}
+            onClick={() => setZoom(z => Math.min(+(z + 0.1).toFixed(2), 2.5))}
+            aria-label="Zoom in"
+          >
+            +
+          </button>
+          <button
+            className={zoomButton}
+            onClick={() => scrollToPage(Math.max(currentPage - 1, 1))}
+            disabled={currentPage <= 1}
+          >
+            Prev
+          </button>
+          <button
+            className={zoomButton}
+            onClick={() => scrollToPage(Math.min(currentPage + 1, numPages || 1))}
+            disabled={!numPages || currentPage >= numPages}
+          >
+            Next
+          </button>
+        </div>
+      </div>
+
+      {/* Pages */}
+      <div
+        ref={scrollRef}
+        onScroll={handleScroll}
+        className="relative w-full max-h-[80vh] overflow-auto bg-slate-200 dark:bg-slate-800 py-4"
+      >
+        <Document
+          file={url}
+          loading={
+            <div className="flex items-center justify-center h-40">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--primary-main)]" />
+            </div>
+          }
+          onLoadSuccess={({ numPages: n }) => {
+            setNumPages(n);
+            setCurrentPage(1);
+          }}
+          onLoadError={() => setLoadError(true)}
+          error={null}
+        >
+          <div className="flex flex-col items-center gap-4">
+            {Array.from({ length: numPages || 0 }, (_, idx) => (
+              <div
+                key={idx}
+                ref={el => (pageRefs.current[idx] = el)}
+                className="shadow-xl bg-white"
+              >
+                <Page
+                  pageNumber={idx + 1}
+                  width={Math.round(baseWidth * zoom)}
+                  renderTextLayer
+                  renderAnnotationLayer
+                />
+              </div>
+            ))}
+          </div>
+        </Document>
+      </div>
+    </div>
+  );
+};
+
+// ---------- Page ----------
 const ResumeViewer = () => {
   const location = useLocation();
   const [resumes, setResumes] = useState([]);
   const [selectedResumeIdx, setSelectedResumeIdx] = useState(0);
-  const [activeTab, setActiveTab] = useState(null);
-  const [numPages, setNumPages] = useState(null);
-  const [pageNumber, setPageNumber] = useState(1);
-  const [scale, setScale] = useState(1.0);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [pickedTab, setPickedTab] = useState(null); // tab chosen by the visitor
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const pageRefs = useRef([]);
 
-  useEffect(() => {
-    // Check system dark mode preference
-    const darkModeMediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    setIsDarkMode(darkModeMediaQuery.matches);
-    const handleDarkModeChange = e => setIsDarkMode(e.matches);
-    darkModeMediaQuery.addEventListener("change", handleDarkModeChange);
-    return () => darkModeMediaQuery.removeEventListener("change", handleDarkModeChange);
-  }, []);
+  // Tab requested by the buttons on the home page ("cv" means the PDF)
+  const requestedTab = useMemo(() => {
+    const t = location.state?.activeTab;
+    return t === "cv" ? "pdf" : t || null;
+  }, [location.state]);
 
+  // Fetch once. A cancelled flag makes React StrictMode's double-run harmless.
   useEffect(() => {
-    const fetchResumes = async () => {
+    let cancelled = false;
+    (async () => {
       setLoading(true);
       setError(null);
       try {
         const res = await resumeAPI.getAllResumes();
-        setResumes(res.data || []);
-        // Set default selected resume and tab
-        if (res.data && res.data.length > 0) {
-          setSelectedResumeIdx(0);
-          setActiveTab(getFirstAvailableTab(res.data[0]));
-        }
+        if (!cancelled) setResumes(res.data || []);
       } catch (err) {
-        setError(err.message || "Failed to fetch resumes");
+        if (!cancelled) setError(err.message || "Failed to fetch resumes");
       } finally {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       }
+    })();
+    return () => {
+      cancelled = true;
     };
-    fetchResumes();
   }, []);
 
-  useEffect(() => {
-    // When selected resume changes, reset tab and page
-    if (resumes.length > 0) {
-      setActiveTab(getFirstAvailableTab(resumes[selectedResumeIdx]));
-      setPageNumber(1);
-      setScale(1.0);
-      setNumPages(null);
-      setIsLoading(true);
-    }
-  }, [selectedResumeIdx, resumes]);
+  const selectedResume = resumes[selectedResumeIdx];
+  const availableTabs = useMemo(() => getAvailableTabs(selectedResume), [selectedResume]);
 
-  useEffect(() => {
-    if (pageRefs.current[pageNumber - 1]) {
-      pageRefs.current[pageNumber - 1].scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  }, [pageNumber]);
+  // The tab on screen is DERIVED (no effects), so a re-fetch can never switch or blank it.
+  const currentTab = useMemo(() => {
+    const ids = availableTabs.map(t => t.id);
+    if (pickedTab && ids.includes(pickedTab)) return pickedTab;
+    if (requestedTab && ids.includes(requestedTab)) return requestedTab;
+    return ids[0] || null;
+  }, [availableTabs, pickedTab, requestedTab]);
 
-  const getFirstAvailableTab = resume => {
-    if (!resume) return null;
-    if (resume.pdfFile?.url) return "pdf";
-    if (resume.htmlFile?.url) return "html";
-    if (resume.docxFile?.url) return "docx";
-    if (resume.textContent) return "text";
-    if (resume.videoFile?.url) return "video";
-    return null;
-  };
+  const pdfDownloadUrl = useMemo(
+    () => (selectedResume?.pdfFile?.url ? resumeApiPdf(selectedResume._id) : null),
+    [selectedResume]
+  );
+  const docxDownloadUrl = useMemo(
+    () => (selectedResume?.docxFile?.url ? resumeApiDoxc(selectedResume._id) : null),
+    [selectedResume]
+  );
 
-  const getAvailableTabs = resume => {
-    if (!resume) return [];
-    const tabs = [];
-    if (resume.htmlFile?.url) tabs.push({ id: "html", title: "HTML", icon: /* svg */ null });
-    if (resume.pdfFile?.url) tabs.push({ id: "pdf", title: "PDF", icon: /* svg */ null });
-    if (resume.docxFile?.url) tabs.push({ id: "docx", title: "DOCX", icon: /* svg */ null });
-    if (resume.videoFile?.url) tabs.push({ id: "video", title: "Video", icon: /* svg */ null });
-    if (resume.textContent) tabs.push({ id: "text", title: "Text", icon: /* svg */ null });
-    return tabs;
-  };
+  if (loading)
+    return (
+      <div className="flex justify-center items-center h-96 text-lg text-[var(--text-primary)]">
+        Loading resume...
+      </div>
+    );
 
-  const onDocumentLoadSuccess = ({ numPages }) => {
-    setNumPages(numPages);
-    setIsLoading(false);
-  };
-
-  if (loading) return <div className="flex justify-center items-center h-96">Loading...</div>;
   if (error)
     return (
-      <div className="text-center mt-8">
-        <p className="text-red-500 mb-4">{error}</p>
+      <div className="text-center mt-12 px-4">
+        <p className="text-lg text-red-600 dark:text-red-400 mb-4">{error}</p>
         <button
           onClick={() => window.location.reload()}
-          className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600 transition"
+          className={`${btnBase} bg-[var(--primary-dark)] text-white`}
         >
           Try again
         </button>
       </div>
     );
-  if (!resumes.length) return <div className="text-center mt-8">No resumes found.</div>;
 
-  const selectedResume = resumes[selectedResumeIdx];
-  const availableTabs = getAvailableTabs(selectedResume);
+  if (!selectedResume)
+    return (
+      <div className="text-center mt-12 text-lg text-[var(--text-primary)]">No resumes found.</div>
+    );
 
+  const pickResume = idx => {
+    setSelectedResumeIdx(idx);
+    setPickedTab(null);
+  };
 
   return (
-    <div className="resumeViewerContainer flex flex-col md:flex-row gap-8 max-w-7xl mx-auto p-6">
+    <div className="resumeViewerContainer flex flex-col md:flex-row gap-8 max-w-7xl mx-auto p-4 md:p-6 text-[var(--text-primary)]">
       <Helmet>
         <title>Resume | Saifuddin Ahammed Munna</title>
         <meta
@@ -137,18 +308,19 @@ const ResumeViewer = () => {
           content="Resume of Saifuddin Ahammed Munna - Full Stack (MERN + SQL) developer. View or download as PDF."
         />
       </Helmet>
-      {/* Sidebar: Resume List */}
-      <div className="w-full md:w-64 space-y-4">
-        {/* Mobile: compact resume picker */}
+
+      {/* ---------- Sidebar ---------- */}
+      <aside className="w-full md:w-80 space-y-5">
+        {/* Mobile: compact picker */}
         <div className="md:hidden">
-          <label htmlFor="resume-select" className="block text-sm font-medium mb-1">
+          <label htmlFor="resume-select" className="block text-base font-semibold mb-1">
             Choose resume version
           </label>
           <select
             id="resume-select"
             value={selectedResumeIdx}
-            onChange={e => setSelectedResumeIdx(Number(e.target.value))}
-            className="w-full p-2 rounded-lg border border-gray-300 bg-white text-gray-800"
+            onChange={e => pickResume(Number(e.target.value))}
+            className="w-full p-3 text-base rounded-lg border border-[var(--border-color)] bg-[var(--background-paper)] text-[var(--text-primary)]"
           >
             {resumes.map((resume, idx) => (
               <option key={resume._id} value={idx}>
@@ -158,82 +330,66 @@ const ResumeViewer = () => {
             ))}
           </select>
         </div>
-        <div className="hidden md:block bg-background-default rounded-xl shadow-xl overflow-hidden">
-          <div className="bg-gradient-to-r from-primary-main to-secondary-main p-2">
-            <h2 className="text-lg font-semibold text-white/80">All Resumes</h2>
-          </div>
-          <div className="p-2 space-y-1.5">
+
+        {/* Desktop: list */}
+        <div className={`hidden md:block ${cardClass}`}>
+          <CardHeader>All Resumes</CardHeader>
+          <div className="p-3 space-y-2">
             {resumes.map((resume, idx) => (
               <button
                 key={resume._id}
-                className={`resume-list-btn${idx === selectedResumeIdx ? " selected" : ""}`}
-                onClick={() => setSelectedResumeIdx(idx)}
+                onClick={() => pickResume(idx)}
+                aria-current={idx === selectedResumeIdx}
+                className={`w-full text-left px-4 py-3 rounded-lg text-base font-semibold border-2 transition ${
+                  idx === selectedResumeIdx
+                    ? "bg-[var(--primary-dark)] border-[var(--primary-dark)] text-white"
+                    : "bg-[var(--background-default)] border-[var(--border-color)] text-[var(--text-primary)] hover:border-[var(--primary-main)]"
+                }`}
               >
-                {resume.name}{" "}
-                {resume.versionName && <span className="text-xs ml-2">({resume.versionName})</span>}
+                {resume.name}
+                {resume.versionName && (
+                  <span className="block text-sm font-normal opacity-90">
+                    {resume.versionName}
+                  </span>
+                )}
               </button>
             ))}
           </div>
         </div>
-        {/* Sidebar: Details for selected resume */}
-        <div className="bg-background-default rounded-xl shadow-xl overflow-hidden">
-          <div className="bg-gradient-to-r from-primary-main to-secondary-main p-2">
-            <h2 className="text-lg font-semibold text-white/80">Resume Info</h2>
-          </div>
-          <div className="p-2 space-y-1.5 text-sm text-text-primary">
-            <p>
-              <b>Name:</b> {selectedResume.name}
-            </p>
+
+        {/* Info */}
+        <div className={cardClass}>
+          <CardHeader>Resume Info</CardHeader>
+          <div className="p-4 space-y-3">
+            <InfoRow label="Name">{selectedResume.name}</InfoRow>
             {selectedResume.versionName && (
-              <p>
-                <b>Version:</b> {selectedResume.versionName}
-              </p>
+              <InfoRow label="Version">{selectedResume.versionName}</InfoRow>
             )}
             {selectedResume.forWhichPost && (
-              <p>
-                <b>Post For :</b> {selectedResume.forWhichPost}
-              </p>
+              <InfoRow label="Post for">{selectedResume.forWhichPost}</InfoRow>
             )}
             {selectedResume.summary && (
-              <p>
-                <b>Summary:</b> {selectedResume.summary}
-              </p>
+              <InfoRow label="Summary">{selectedResume.summary}</InfoRow>
             )}
-            {/* Date fields: only last updated is useful for visitors */}
             {selectedResume.updatedAt && (
-              <p>
-                <b>Last Updated:</b> {formatDate(selectedResume.updatedAt)}
-              </p>
+              <InfoRow label="Last updated">{formatDate(selectedResume.updatedAt)}</InfoRow>
             )}
-            <p>
-              <b>Files:</b>
-            </p>
-            <ul className="ml-4 list-disc">
-              {selectedResume.htmlFile?.url && <li>HTML</li>}
-              {selectedResume.pdfFile?.url && <li>PDF</li>}
-              {selectedResume.docxFile?.url && <li>DOCX</li>}
-              {selectedResume.videoFile?.url && <li>Video</li>}
-            </ul>
-            <div className="pt-2 border-t border-border-main">
-              <p className="font-medium mb-2">Download:</p>
+
+            <div className="pt-3 border-t border-[var(--border-color)]">
+              <p className="text-base font-semibold mb-2">Download</p>
               <div className="flex flex-wrap gap-2">
-                {selectedResume.pdfFile?.url && (
-                  <a
-                    target="_parent"
-                    href={resumeApiPdf(selectedResume._id)}
-                    download
-                    className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 transition"
-                  >
+                {pdfDownloadUrl && (
+                  <a href={pdfDownloadUrl} download className={`${btnBase} bg-red-600 text-white hover:bg-red-700`}>
                     PDF
                   </a>
                 )}
-                {selectedResume.docxFile?.url && (
+                {docxDownloadUrl && (
                   <a
+                    href={docxDownloadUrl}
+                    download
                     target="_blank"
                     rel="noopener noreferrer"
-                    href={resumeApiDoxc(selectedResume._id)}
-                    download
-                    className="px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 transition"
+                    className={`${btnBase} bg-blue-700 text-white hover:bg-blue-800`}
                   >
                     DOCX
                   </a>
@@ -242,7 +398,7 @@ const ResumeViewer = () => {
                   <a
                     href={selectedResume.videoFile.url}
                     download
-                    className="px-3 py-1 bg-purple-500 text-white rounded hover:bg-purple-600 transition"
+                    className={`${btnBase} bg-purple-700 text-white hover:bg-purple-800`}
                   >
                     Video
                   </a>
@@ -251,7 +407,7 @@ const ResumeViewer = () => {
                   <a
                     href={selectedResume.htmlFile.url}
                     download
-                    className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600 transition"
+                    className={`${btnBase} bg-green-700 text-white hover:bg-green-800`}
                   >
                     HTML
                   </a>
@@ -260,250 +416,112 @@ const ResumeViewer = () => {
             </div>
           </div>
         </div>
-      </div>
-      {/* Main Content */}
-      <div className="flex-1">
-        {selectedResume.pdfFile?.url && (
+      </aside>
+
+      {/* ---------- Main ---------- */}
+      <main className="flex-1 min-w-0">
+        {pdfDownloadUrl && (
           <div className="mb-4">
             <a
-              href={resumeApiPdf(selectedResume._id)}
+              href={pdfDownloadUrl}
               download
-              className="inline-block px-5 py-2.5 bg-gradient-to-r from-red-500 to-red-600 text-white font-semibold rounded-lg shadow-lg hover:from-red-600 hover:to-red-700 transition"
+              className={`${btnBase} px-6 py-3 text-lg bg-gradient-to-r from-red-600 to-red-700 text-white hover:from-red-700 hover:to-red-800`}
             >
               Download Resume (PDF)
             </a>
           </div>
         )}
+
         {/* Tabs */}
-        <div className="flex flex-wrap gap-2 mb-6 items-center justify-between">
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="Resume formats">
-            {availableTabs.map(tab => (
-              <button
-                key={tab.id}
-                role="tab"
-                aria-selected={activeTab === tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all duration-200 ${
-                  activeTab === tab.id
-                    ? "bg-gradient-to-r from-blue-500 to-cyan-500 text-white shadow-lg font-semibold"
-                    : "bg-gray-50 text-gray-700 hover:bg-gray-100 border border-gray-300 hover:text-blue-500 hover:border-blue-500"
-                }`}
-              >
-                <span>{tab.title}</span>
-              </button>
-            ))}
-          </div>
-          {/* Download/View PDF buttons inline with tabs */}
-          {activeTab === "pdf" && selectedResume.pdfFile?.url && (
-            <div className="flex gap-2 ml-4">
-              <a
-                href={resumeApiPdf(selectedResume._id)}
-                download
-                className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 transition"
-              >
-                Download PDF
-              </a>
-              <a
-                href={resumeApiPdf(selectedResume._id)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3 py-1 bg-primary-main text-white rounded hover:bg-primary-dark transition"
-              >
-                View PDF
-              </a>
-            </div>
-          )}
+        <div className="flex flex-wrap gap-2 mb-5" role="tablist" aria-label="Resume formats">
+          {availableTabs.map(tab => (
+            <button
+              key={tab.id}
+              role="tab"
+              aria-selected={currentTab === tab.id}
+              onClick={() => setPickedTab(tab.id)}
+              className={`px-5 py-2.5 rounded-lg text-base md:text-lg font-semibold border-2 transition ${
+                currentTab === tab.id
+                  ? "bg-[var(--primary-dark)] border-[var(--primary-dark)] text-white shadow-lg"
+                  : "bg-[var(--background-paper)] border-[var(--border-color)] text-[var(--text-primary)] hover:border-[var(--primary-main)]"
+              }`}
+            >
+              {tab.title}
+            </button>
+          ))}
         </div>
-        {/* Tab Content */}
-        <div className="bg-background-default rounded-xl shadow-xl overflow-hidden relative">
-          {/* Top right buttons */}
-          <div className="absolute top-0 right-0 flex gap-2 p-4 z-10">
-            {activeTab === "docx" && selectedResume.docxFile?.url && (
-              <>
+
+        {/* Content */}
+        <div className={cardClass}>
+          {currentTab === "pdf" && (
+            <PdfViewer
+              key={selectedResume.pdfFile.url}
+              url={selectedResume.pdfFile.url}
+              downloadUrl={pdfDownloadUrl}
+            />
+          )}
+
+          {currentTab === "html" && (
+            <>
+              <div className="flex flex-wrap gap-2 justify-end p-3 border-b border-[var(--border-color)]">
+                <a
+                  href={selectedResume.htmlFile.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`${btnBase} bg-[var(--primary-dark)] text-white`}
+                >
+                  View HTML
+                </a>
+              </div>
+              <iframe
+                src={selectedResume.htmlFile.url}
+                sandbox="allow-same-origin allow-scripts allow-popups"
+                className="w-full h-[800px] bg-white"
+                title="HTML Resume"
+              />
+            </>
+          )}
+
+          {currentTab === "docx" && (
+            <>
+              <div className="flex flex-wrap gap-2 justify-end p-3 border-b border-[var(--border-color)]">
                 <a
                   href={selectedResume.docxFile.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-1 bg-primary-main text-white rounded hover:bg-primary-dark transition"
+                  className={`${btnBase} bg-[var(--primary-dark)] text-white`}
                 >
                   View DOCX
                 </a>
-                <a
-                  href={resumeApiDoxc(selectedResume._id)}
-                  download
-                  className="px-3 py-1 bg-blue-500 text-white rounded hover:bg-blue-600 transition"
-                >
-                  Download DOCX
-                </a>
-              </>
-            )}
-            {activeTab === "video" && selectedResume.videoFile?.url && (
-              <>
-                <a
-                  href={selectedResume.videoFile.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1 bg-primary-main text-white rounded hover:bg-primary-dark transition"
-                >
-                  View Video
-                </a>
-                <a
-                  href={selectedResume.videoFile.url}
-                  download
-                  className="px-3 py-1 bg-purple-500 text-white rounded hover:bg-purple-600 transition"
-                >
-                  Download Video
-                </a>
-              </>
-            )}
-            {activeTab === "html" && selectedResume.htmlFile?.url && (
-              <>
-                <a
-                  href={selectedResume.htmlFile.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1 bg-primary-main text-white rounded hover:bg-primary-dark transition"
-                >
-                  View HTML
-                </a>
-                <a
-                  href={selectedResume.htmlFile.url}
-                  download
-                  className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600 transition"
-                >
-                  Download HTML
-                </a>
-              </>
-            )}
-            {activeTab === "text" && selectedResume.textContent && (
-              <button
-                onClick={() => {}}
-                className="px-3 py-1 bg-primary-main text-white rounded cursor-default"
-              >
-                View Text
-              </button>
-            )}
-          </div>
-          {activeTab === "html" && selectedResume.htmlFile?.url && (
-            <iframe
-              src={selectedResume.htmlFile.url}
-              className="w-full h-[800px] rounded-lg shadow-xl bg-background-default"
-              title="HTML Resume"
-              sandbox="allow-same-origin allow-scripts allow-popups"
-            />
-          )}
-          {activeTab === "pdf" && selectedResume.pdfFile?.url && (
-            <div className="flex flex-col items-center w-full">
-              {/* PDF Zoom Controls */}
-              <div className="w-full bg-gradient-to-r from-primary-main to-secondary-main p-2 rounded-t-lg">
-                <div className="flex justify-between items-center">
-                  <p className="text-sm text-white font-medium flex items-center">PDF Resume</p>
-                  <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1 bg-white/10 rounded-lg p-1">
-                      <button
-                        onClick={() => setScale(prev => Math.max(prev - 0.1, 0.5))}
-                        className="p-1.5 text-white hover:bg-white/20 rounded-lg transition-colors"
-                        title="Zoom Out"
-                        aria-label="Zoom out"
-                      >
-                        -
-                      </button>
-                      <div className="flex items-center gap-1">
-                        {[0.5, 0.75, 1, 1.25, 1.5, 2].map(level => (
-                          <button
-                            key={level}
-                            onClick={() => setScale(level)}
-                            className={`resume-pdf-zoom-btn${scale === level ? " selected" : ""}`}
-                          >
-                            {Math.round(level * 100)}%
-                          </button>
-                        ))}
-                      </div>
-                      <button
-                        onClick={() => setScale(prev => Math.min(prev + 0.1, 2))}
-                        className="p-1.5 text-white hover:bg-white/20 rounded-lg transition-colors"
-                        title="Zoom In"
-                        aria-label="Zoom in"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-                </div>
+                {docxDownloadUrl && (
+                  <a href={docxDownloadUrl} download className={`${btnBase} bg-blue-700 text-white`}>
+                    Download DOCX
+                  </a>
+                )}
               </div>
-              {isLoading && (
-                <div className="flex items-center justify-center h-20">
-                  <div className="animate-spin rounded-full h-6 w-6 border-t-2 border-b-2 border-primary-main"></div>
-                </div>
-              )}
-              <div className="relative w-full flex flex-col items-center mt-2 max-h-[800px] overflow-y-auto">
-                <Document
-                  file={selectedResume.pdfFile.url}
-                  onLoadSuccess={onDocumentLoadSuccess}
-                  className="resume-pdf-document"
-                  loading={null}
-                >
-                  <div className="relative w-full flex flex-col items-center">
-                    {Array.from({ length: numPages }, (_, idx) => {
-                      return (
-                        <div
-                          key={idx}
-                          ref={el => (pageRefs.current[idx] = el)}
-                          style={{ marginBottom: "2rem" }}
-                        >
-                          <Page
-                            pageNumber={idx + 1}
-                            renderTextLayer={true}
-                            renderAnnotationLayer={true}
-                            className="resume-pdf-page"
-                            scale={scale}
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                </Document>
+              <div className="h-[800px] overflow-auto bg-white text-gray-900 dark:bg-slate-900 dark:text-gray-100 text-base">
+                <DocxViewer url={selectedResume.docxFile.url} className="h-full" />
               </div>
-              <div className="flex items-center gap-3 mt-2">
-                <button
-                  onClick={() => setPageNumber(prev => Math.max(prev - 1, 1))}
-                  disabled={pageNumber <= 1}
-                  className="resume-pager-btn"
-                >
-                  Previous
-                </button>
-                <p className="resume-pager-info">
-                  Page {pageNumber} of {numPages}
-                </p>
-                <button
-                  onClick={() => setPageNumber(prev => Math.min(prev + 1, numPages))}
-                  disabled={pageNumber >= numPages}
-                  className="resume-pager-btn"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
+            </>
           )}
-          {activeTab === "docx" && selectedResume.docxFile?.url && (
-            <div className="h-[800px] bg-white dark:bg-gray-900 dark:text-gray-100 transition-colors duration-200">
-              <DocxViewer url={selectedResume.docxFile.url} className="h-full" />
-            </div>
+
+          {currentTab === "video" && (
+            <video src={selectedResume.videoFile.url} controls className="w-full bg-black" />
           )}
-          {activeTab === "video" && selectedResume.videoFile?.url && (
-            <video
-              src={selectedResume.videoFile.url}
-              controls
-              className="w-full rounded-b-lg shadow-xl"
-            />
-          )}
-          {activeTab === "text" && selectedResume.textContent && (
-            <div className="p-6 bg-white dark:bg-gray-900 dark:text-gray-100 transition-colors duration-200">
+
+          {currentTab === "text" && (
+            <div className="p-6 bg-white text-gray-900 dark:bg-slate-900 dark:text-gray-100 text-lg leading-relaxed">
               <TinyMCEViewer content={selectedResume.textContent} />
             </div>
           )}
+
+          {!currentTab && (
+            <p className="p-8 text-center text-lg text-[var(--text-secondary)]">
+              No file is available for this resume yet.
+            </p>
+          )}
         </div>
-      </div>
+      </main>
     </div>
   );
 };
