@@ -177,9 +177,9 @@ const BlogCategories = memo(({ selectedCategory, handleCategoryChange, activeTab
         <div
           className={`flex items-center justify-between px-4 py-2 rounded-lg transition-all duration-300 cursor-pointer ${
             isChecked
-              ? "bg-[var(--primary-main)] text-white"
+              ? "bg-[var(--bp-accent)] text-[var(--bp-on-accent)]"
               : hasSelectedChildren
-              ? "bg-[var(--primary-light)] text-[var(--primary-dark)]"
+              ? "bg-[var(--bp-accent-soft)] text-[var(--bp-accent-soft-text)]"
               : "bg-[var(--background-paper)] text-[var(--text-primary)] hover:bg-[var(--background-elevated)]"
           }`}
           style={{ paddingLeft: `${level * 16 + 16}px` }}
@@ -202,12 +202,12 @@ const BlogCategories = memo(({ selectedCategory, handleCategoryChange, activeTab
                 isChecked
                   ? "bg-[var(--primary-main)] border-[var(--primary-main)]"
                   : hasSelectedChildren
-                  ? "bg-[var(--primary-light)] border-[var(--primary-light)]"
+                  ? "bg-[var(--bp-accent)] border-[var(--bp-accent)]"
                   : "border-gray-300"
               }`}
             >
               {isChecked && (
-                <svg className="w-3 h-3 text-white" fill="currentColor" viewBox="0 0 20 20">
+                <svg className="w-3 h-3 text-[var(--bp-on-accent)]" fill="currentColor" viewBox="0 0 20 20">
                   <path
                     fillRule="evenodd"
                     d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
@@ -289,7 +289,7 @@ const BlogCategories = memo(({ selectedCategory, handleCategoryChange, activeTab
           }}
           className={`px-4 py-2 rounded-lg transition-colors duration-300 shadow-[var(--shadow-sm)] ${
             selectedCategories.length === 0
-              ? "bg-[var(--primary-main)] text-white shadow-[var(--shadow-md)]"
+              ? "bg-[var(--bp-accent)] text-[var(--bp-on-accent)] shadow-[var(--shadow-md)]"
               : "bg-[var(--background-paper)] text-[var(--text-primary)] hover:bg-[var(--background-elevated)] hover:shadow-[var(--shadow-md)] border border-[var(--border-main)]"
           }`}
         >
@@ -320,7 +320,7 @@ const BlogCategories = memo(({ selectedCategory, handleCategoryChange, activeTab
               return category ? (
                 <span
                   key={catId}
-                  className="px-2 py-1 bg-[var(--primary-light)] text-[var(--primary-dark)] rounded text-xs font-medium shadow-[var(--shadow-sm)]"
+                  className="px-2 py-1 bg-[var(--bp-accent-soft)] text-[var(--bp-accent-soft-text)] rounded text-xs font-medium shadow-[var(--shadow-sm)]"
                 >
                   {category.name}
                 </span>

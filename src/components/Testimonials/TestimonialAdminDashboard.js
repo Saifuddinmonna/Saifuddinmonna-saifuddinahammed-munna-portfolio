@@ -40,7 +40,8 @@ const TestimonialAdminDashboard = ({ onUpdate }) => {
   const updateStatusMutation = useMutation({
     mutationFn: ({ id, status }) => testimonialService.updateTestimonialStatus(id, status),
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-testimonials"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-testimonials"] });
+      queryClient.invalidateQueries({ queryKey: ["testimonials"] }); // refresh the public list too
       onUpdate?.();
       toast.success("Testimonial status updated successfully");
     },
@@ -53,7 +54,8 @@ const TestimonialAdminDashboard = ({ onUpdate }) => {
   const deleteMutation = useMutation({
     mutationFn: id => testimonialService.deleteTestimonialAdmin(id),
     onSuccess: () => {
-      queryClient.invalidateQueries(["admin-testimonials"]);
+      queryClient.invalidateQueries({ queryKey: ["admin-testimonials"] });
+      queryClient.invalidateQueries({ queryKey: ["testimonials"] }); // refresh the public list too
       onUpdate?.();
       toast.success("Testimonial deleted successfully");
     },
@@ -253,11 +255,11 @@ const TestimonialAdminDashboard = ({ onUpdate }) => {
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                         onClick={() => handleDelete(testimonial._id)}
-                        disabled={deleteMutation.isLoading}
+                        disabled={deleteMutation.isPending}
                         className="flex items-center gap-1 px-3 py-2 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50 whitespace-nowrap"
                       >
                         <FaTrash className="text-xs" />
-                        {deleteMutation.isLoading ? "Deleting..." : "Delete"}
+                        {deleteMutation.isPending ? "Deleting..." : "Delete"}
                       </motion.button>
                     </div>
                   </div>
@@ -450,7 +452,7 @@ const TestimonialAdminDashboard = ({ onUpdate }) => {
                         whileHover={{ scale: 1.05 }}
                         whileTap={{ scale: 0.95 }}
                         onClick={() => handleDelete(testimonial._id)}
-                        disabled={deleteMutation.isLoading}
+                        disabled={deleteMutation.isPending}
                         className="flex items-center gap-1 px-3 py-2 text-sm bg-red-500 text-white rounded-lg hover:bg-red-600 transition-colors disabled:opacity-50"
                       >
                         <FaTrash className="text-xs" />
@@ -653,7 +655,7 @@ const TestimonialAdminDashboard = ({ onUpdate }) => {
                                 status: "approved",
                               })
                             }
-                            disabled={updateStatusMutation.isLoading}
+                            disabled={updateStatusMutation.isPending}
                             className="p-1 text-green-500 hover:text-green-600 transition-colors disabled:opacity-50"
                             title="Approve"
                           >
@@ -666,7 +668,7 @@ const TestimonialAdminDashboard = ({ onUpdate }) => {
                                 status: "rejected",
                               })
                             }
-                            disabled={updateStatusMutation.isLoading}
+                            disabled={updateStatusMutation.isPending}
                             className="p-1 text-red-500 hover:text-red-600 transition-colors disabled:opacity-50"
                             title="Reject"
                           >
@@ -682,7 +684,7 @@ const TestimonialAdminDashboard = ({ onUpdate }) => {
                               status: "rejected",
                             })
                           }
-                          disabled={updateStatusMutation.isLoading}
+                          disabled={updateStatusMutation.isPending}
                           className="p-1 text-red-500 hover:text-red-600 transition-colors disabled:opacity-50"
                           title="Reject"
                         >
@@ -697,7 +699,7 @@ const TestimonialAdminDashboard = ({ onUpdate }) => {
                               status: "approved",
                             })
                           }
-                          disabled={updateStatusMutation.isLoading}
+                          disabled={updateStatusMutation.isPending}
                           className="p-1 text-green-500 hover:text-green-600 transition-colors disabled:opacity-50"
                           title="Approve"
                         >
@@ -706,7 +708,7 @@ const TestimonialAdminDashboard = ({ onUpdate }) => {
                       )}
                       <button
                         onClick={() => handleDelete(testimonial._id)}
-                        disabled={deleteMutation.isLoading}
+                        disabled={deleteMutation.isPending}
                         className="p-1 text-red-500 hover:text-red-600 transition-colors disabled:opacity-50"
                         title="Delete"
                       >

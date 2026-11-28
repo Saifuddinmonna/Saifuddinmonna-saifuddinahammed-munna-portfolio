@@ -1,47 +1,35 @@
 import React, { memo } from "react";
+import "./BlogRedesign.css";
+
+const TABS = [
+  { id: "all", label: "All Posts" },
+  { id: "category", label: "Categories" },
+  { id: "search", label: "Search" },
+];
 
 const BlogTabs = memo(({ activeTab, setActiveTab, setSelectedCategory, setSearchQuery }) => {
-  console.log("🔄 BlogTabs re-rendered with activeTab:", activeTab);
   const handleTabClick = tab => {
     setActiveTab(tab);
     if (tab === "all") {
-      setSelectedCategory("All");
+      setSelectedCategory([]);
       setSearchQuery("");
     }
   };
 
   return (
-    <div className="flex flex-wrap justify-center gap-4 mb-6">
-      <button
-        onClick={() => handleTabClick("all")}
-        className={`px-4 py-2 rounded-lg transition-colors duration-300 ${
-          activeTab === "all"
-            ? "bg-[var(--primary-main)] text-white"
-            : "bg-[var(--background-paper)] text-[var(--text-primary)] hover:bg-[var(--background-elevated)]"
-        }`}
-      >
-        All Posts
-      </button>
-      <button
-        onClick={() => handleTabClick("category")}
-        className={`px-4 py-2 rounded-lg transition-colors duration-300 ${
-          activeTab === "category"
-            ? "bg-[var(--primary-main)] text-white"
-            : "bg-[var(--background-paper)] text-[var(--text-primary)] hover:bg-[var(--background-elevated)]"
-        }`}
-      >
-        Categories
-      </button>
-      <button
-        onClick={() => handleTabClick("search")}
-        className={`px-4 py-2 rounded-lg transition-colors duration-300 ${
-          activeTab === "search"
-            ? "bg-[var(--primary-main)] text-white"
-            : "bg-[var(--background-paper)] text-[var(--text-primary)] hover:bg-[var(--background-elevated)]"
-        }`}
-      >
-        Search
-      </button>
+    <div role="tablist" className="flex flex-wrap justify-center gap-3 mb-6">
+      {TABS.map(tab => (
+        <button
+          key={tab.id}
+          type="button"
+          role="tab"
+          aria-selected={activeTab === tab.id}
+          onClick={() => handleTabClick(tab.id)}
+          className="bp-tab"
+        >
+          {tab.label}
+        </button>
+      ))}
     </div>
   );
 });

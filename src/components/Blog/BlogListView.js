@@ -73,7 +73,7 @@ const BlogListView = memo(({ blogs, handleLike, user }) => {
                       {categoryBadges.map((cat, idx) => (
                         <span
                           key={cat + idx}
-                          className="px-2 py-1 bg-[var(--primary-dark)] text-white rounded-full text-xs font-medium"
+                          className="px-2 py-1 bg-[var(--bp-accent)] text-[var(--bp-on-accent)] rounded-full text-xs font-medium"
                         >
                           {cat}
                         </span>
@@ -142,7 +142,7 @@ const BlogListView = memo(({ blogs, handleLike, user }) => {
                     {/* Read More Link */}
                     <Link
                       to={`/blog/${blog._id}`}
-                      className="bg-[var(--primary-main)] hover:bg-[var(--primary-dark)] text-white text-sm font-medium px-3 py-1 rounded transition-colors duration-200"
+                      className="bg-[var(--bp-accent)] hover:bg-[var(--bp-accent-hover)] text-[var(--bp-on-accent)] text-sm font-medium px-3 py-1 rounded transition-colors duration-200"
                     >
                       Read More
                     </Link>

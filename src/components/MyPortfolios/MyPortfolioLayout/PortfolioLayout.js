@@ -1,8 +1,8 @@
 // =======================
 // React & Library Imports
 // =======================
-import React, { useEffect, useState, useContext } from "react";
-import { motion, useScroll, useSpring } from "framer-motion";
+import React, { useEffect, useMemo, useState, useContext } from "react";
+import { motion } from "framer-motion";
 
 import { useParams } from "react-router-dom";
 import { PhotoProvider } from "react-photo-view";
@@ -21,23 +21,22 @@ import "./Portfolio.css";
 // =======================
 // Components
 // =======================
-import NavbarPage2 from "../../layout/NavbarPage/NavbarPage";
 import { CategorySidebar, SearchAndFilters, LoadingSkeleton, PortfolioCard } from "./components";
 
 // =======================
 // API Services
 // =======================
-import { getAllPortfolioProjects, getAllCategories } from "../../../services/apiService";
+import { getAllCategories } from "../../../services/apiService";
+import { usePortfolioProjects } from "../../../hooks/usePortfolioProjects";
+import { matchesSearch, sortProjects } from "../../../utils/portfolioUtils";
 
 // =======================
 // Utils & Constants
 // =======================
 import {
-  CONFETTI_DURATION,
   SORT_OPTIONS,
   STYLE_OPTIONS,
   VIEW_MODES,
-  fontStyles,
   buttonVariants,
   commonButtonStyles,
   getStyleClasses,
@@ -55,18 +54,13 @@ const getPageNumbers = (total, perPage) => {
 const PortfolioLayout = () => {
   // ===== Context and Hooks =====
   const { isDarkMode } = useContext(ThemeContext);
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress);
   const { UsedPhone: nameFilter } = useParams();
 
   // ===== State Management =====
-
-  const [datasServer, setDatasServer] = useState();
   const [showMore, setShowMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [viewMode, setViewMode] = useState(VIEW_MODES.GRID_3);
   const [sortBy, setSortBy] = useState(SORT_OPTIONS.NEWEST);
-  const [isLoading, setIsLoading] = useState(true);
   const [allCategories, setAllCategories] = useState();
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [currentStyle, setCurrentStyle] = useState(STYLE_OPTIONS.DEFAULT);
@@ -81,10 +75,6 @@ const PortfolioLayout = () => {
       try {
         const response = await getAllCategories();
         setAllCategories(response.data);
-        console.log(
-          "response from the data fetching for all categories in profileLayout page ",
-          response.data
-        );
       } catch (error) {
         console.error("Error fetching categories:", error);
         setAllCategories([]);
@@ -93,28 +83,19 @@ const PortfolioLayout = () => {
     fetchCategories();
   }, []);
 
-  // ===== Fetch portfolio data =====
-  useEffect(() => {
-    const fetchPortfolioData = async () => {
-      setIsLoading(true);
-      try {
-        const params = {};
-        if (selectedCategory) {
-          params.category = selectedCategory;
-        }
+  // ===== Portfolio data (cached, shared with /gallery) =====
+  const { data: serverProjects, isLoading, isError, refetch } = usePortfolioProjects(selectedCategory);
 
-        const response = await getAllPortfolioProjects(params);
-        setDatasServer(response.data);
-        setCurrentPage(1); // Reset to first page on new data
-      } catch (error) {
-        console.error("Error fetching portfolio data:", error);
-        setDatasServer([]);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchPortfolioData();
-  }, [selectedCategory]);
+  // Search and sort were declared before but never applied to the list - now they are.
+  const datasServer = useMemo(
+    () => sortProjects((serverProjects || []).filter(p => matchesSearch(p, searchQuery)), sortBy),
+    [serverProjects, searchQuery, sortBy]
+  );
+
+  // Back to page 1 whenever the visible list changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, sortBy, selectedCategory]);
 
   // ===== Confetti animation control =====
 
@@ -143,12 +124,8 @@ const PortfolioLayout = () => {
   // =======================
   return (
     <div className="flex flex-col min-h-screen bg-[var(--background-default)] text-[var(--text-primary)]">
-      <style>{fontStyles}</style>
-
-      {/* Fixed Navigation */}
-      <div className="fixed top-0 left-0 right-0 z-50">{/* <NavbarPage2 /> */}</div>
-
-      <main className="flex-grow bg-[var(--background-default)] pt-20">
+      {/* Navbar comes from MainLayout (which already adds top padding) */}
+      <main className="flex-grow bg-[var(--background-default)] pt-6">
         <div className="container mx-auto px-4 py-4">
           {/* Left Side Categories Menu */}
           <div className="flex flex-col md:flex-row gap-6">
@@ -180,6 +157,17 @@ const PortfolioLayout = () => {
               {/* Portfolio Grid/List with Pagination */}
               {isLoading ? (
                 <LoadingSkeleton />
+              ) : isError ? (
+                <div className="text-center mt-8">
+                  <p className="text-[var(--text-secondary)] mb-4">Could not load the projects.</p>
+                  <button
+                    type="button"
+                    onClick={() => refetch()}
+                    className="px-4 py-2 rounded-md bg-[var(--primary-main)] text-white hover:bg-[var(--primary-dark)]"
+                  >
+                    Try again
+                  </button>
+                </div>
               ) : Array.isArray(datasServer) && datasServer.length > 0 ? (
                 <>
                   <PhotoProvider
@@ -187,9 +175,9 @@ const PortfolioLayout = () => {
                     maskClosable={true}
                     photoClosable={true}
                     bannerVisible={false}
-                    overlayRender={({ overlay, index }) => (
+                    overlayRender={({ images, index }) => (
                       <div className="absolute bottom-4 left-1/2 transform -translate-x-1/2 bg-black/70 text-white px-4 py-2 rounded-full text-sm">
-                        {index + 1} / {datasServer.length}
+                        {index + 1} / {images.length}
                       </div>
                     )}
                   >
@@ -214,7 +202,7 @@ const PortfolioLayout = () => {
 
                           return (
                             <PortfolioCard
-                              key={project.name}
+                              key={project._id || project.name}
                               project={project}
                               cardIndex={cardIndex}
                               cardCount={pageProjects.length}

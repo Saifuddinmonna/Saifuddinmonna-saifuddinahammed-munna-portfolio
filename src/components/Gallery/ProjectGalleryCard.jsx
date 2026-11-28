@@ -15,19 +15,21 @@ const actionBase =
  * so it works on phones. Clicking the image opens the lightbox with all photos.
  */
 const ProjectGalleryCard = ({ project, images, isList = false, onOpen }) => {
-  const cover = images[0];
+  const cover = images[0]; // may be undefined (e.g. the About page fallback list has no photos)
   const techs = normalizeTech(project.technology);
   const summary = overviewText(project.overview).trim();
   const extraTechs = Math.max(0, techs.length - MAX_CHIPS);
 
-  const imageButton = (
+  const imageSizing = isList
+    ? "aspect-[4/3] w-full md:w-2/5 md:flex-shrink-0"
+    : "aspect-[4/3] w-full";
+
+  const imageButton = cover ? (
     <button
       type="button"
-      onClick={() => onOpen(0)}
+      onClick={() => onOpen && onOpen(0)}
       aria-label={`View ${project.name} photos`}
-      className={`group/img relative block overflow-hidden bg-[var(--background-elevated)] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary-main)] ${
-        isList ? "aspect-[4/3] w-full md:w-2/5 md:flex-shrink-0" : "aspect-[4/3] w-full"
-      }`}
+      className={`group/img relative block overflow-hidden bg-[var(--background-elevated)] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--primary-main)] ${imageSizing}`}
     >
       <img
         src={cover.thumb}
@@ -43,6 +45,13 @@ const ProjectGalleryCard = ({ project, images, isList = false, onOpen }) => {
         </span>
       )}
     </button>
+  ) : (
+    <div
+      aria-hidden="true"
+      className={`flex items-center justify-center bg-gradient-to-br from-[var(--primary-main)] to-[var(--secondary-main)] text-5xl font-bold text-white/90 ${imageSizing}`}
+    >
+      {(project.name || "?").trim().charAt(0).toUpperCase()}
+    </div>
   );
 
   return (
@@ -114,6 +123,17 @@ const ProjectGalleryCard = ({ project, images, isList = false, onOpen }) => {
             >
               <FaGithub size={14} aria-hidden="true" />
               GitHub
+            </a>
+          )}
+          {project.liveServersiteRepo && (
+            <a
+              href={project.liveServersiteRepo}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${actionBase} border border-[var(--border-color)] text-[var(--text-primary)] hover:bg-[var(--background-elevated)]`}
+            >
+              <FaGithub size={14} aria-hidden="true" />
+              Server
             </a>
           )}
           {project._id && (

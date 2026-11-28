@@ -92,7 +92,7 @@ const BlogTableView = memo(({ blogs, handleLike, user }) => {
                       {categoryBadges.slice(0, 2).map((cat, idx) => (
                         <span
                           key={cat + idx}
-                          className="px-2 py-1 bg-[var(--primary-dark)] text-white rounded-full text-xs font-medium"
+                          className="px-2 py-1 bg-[var(--bp-accent)] text-[var(--bp-on-accent)] rounded-full text-xs font-medium"
                         >
                           {cat}
                         </span>
@@ -127,7 +127,7 @@ const BlogTableView = memo(({ blogs, handleLike, user }) => {
                     <div className="flex items-center justify-center gap-2">
                       <Link
                         to={`/blog/${blog._id}`}
-                        className="text-[var(--primary-main)] hover:text-[var(--primary-dark)] p-1 rounded transition-colors duration-200"
+                        className="text-[var(--bp-accent-soft-text)] hover:text-[var(--bp-accent)] p-1 rounded transition-colors duration-200"
                         title="View details"
                       >
                         <FaEye size={14} />

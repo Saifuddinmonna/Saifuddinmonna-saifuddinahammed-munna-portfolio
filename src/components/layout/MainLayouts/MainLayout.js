@@ -5,8 +5,6 @@ import NavbarPage2 from "../NavbarPage/NavbarPage";
 import Footer from "../Footer";
 import { Outlet } from "react-router-dom";
 import { motion, useScroll } from "framer-motion";
-import ContactPage from "../../../pages/ContactPage";
-import aboutPageForHome from "../../About/aboutPageForHome"; // Assuming this is a component you want to include
 // SOCKET.IO CHAT COMPONENTS DISABLED FOR PERFORMANCE
 // import ChatBubble from "../../../socketIo/components/ChatBubble.js";
 // import ChatWindow from "../../../socketIo/components/ChatWindow.js";

@@ -1,6 +1,6 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { FaBullseye, FaCogs } from "react-icons/fa";
+import SectionHeading from "./SectionHeading";
 import { SiTypescript, SiNextdotjs, SiJest, SiDocker } from "react-icons/si";
 
 const VisionSection = () => {
@@ -39,16 +39,7 @@ const VisionSection = () => {
           variants={itemVariants}
           className="bg-[var(--background-paper)] p-6 sm:p-8 rounded-xl shadow-xl"
         >
-          <motion.h2
-            className="text-3xl sm:text-4xl font-bold text-center mb-10 sm:mb-12 text-[var(--primary-main)] flex items-center justify-center"
-            initial={{ opacity: 0, y: -20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.5 }}
-            transition={{ duration: 0.5 }}
-          >
-            <FaBullseye className="mr-3 text-4xl" />
-            My Vision
-          </motion.h2>
+          <SectionHeading eyebrow="Where I'm heading" title="My Vision" />
           <p className="text-lg text-[var(--text-secondary)] leading-relaxed text-center italic mb-6">
             "My ultimate goal is to become a highly proficient web developer and contribute
             meaningfully to the open-source community, particularly by building optimized NPM
@@ -64,16 +55,7 @@ const VisionSection = () => {
           variants={itemVariants}
           className="bg-[var(--background-paper)] p-6 sm:p-8 rounded-xl shadow-xl"
         >
-          <motion.h2
-            className="text-3xl sm:text-4xl font-bold text-center mb-10 sm:mb-12 text-[var(--primary-main)] flex items-center justify-center"
-            initial={{ opacity: 0, y: -20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.5 }}
-            transition={{ duration: 0.5 }}
-          >
-            <FaCogs className="mr-3 text-4xl" />
-            Current Learning & Future Focus
-          </motion.h2>
+          <SectionHeading eyebrow="Always growing" title="Current Learning & Future Focus" />
           <ul className="space-y-4">
             {whatImLearning.map((item, index) => (
               <motion.li

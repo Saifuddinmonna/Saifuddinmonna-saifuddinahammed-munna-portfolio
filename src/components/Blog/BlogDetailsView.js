@@ -97,7 +97,7 @@ const BlogDetailsView = memo(({ blogs, handleLike, user }) => {
                     {categoryBadges.map((cat, idx) => (
                       <span
                         key={cat + idx}
-                        className="px-3 py-1 bg-[var(--primary-dark)] text-white rounded-full text-sm font-medium"
+                        className="px-3 py-1 bg-[var(--bp-accent)] text-[var(--bp-on-accent)] rounded-full text-sm font-medium"
                       >
                         {cat}
                       </span>
@@ -129,7 +129,7 @@ const BlogDetailsView = memo(({ blogs, handleLike, user }) => {
                     className={`flex items-center gap-1 px-3 py-2 rounded-lg text-sm font-medium transition-colors duration-200 ${
                       hasLiked
                         ? "bg-red-100 text-red-600 hover:bg-red-200"
-                        : "bg-[var(--background-elevated)] text-[var(--text-secondary)] hover:bg-[var(--primary-light)]"
+                        : "bg-[var(--background-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bp-accent-soft)]"
                     }`}
                     title={hasLiked ? "Unlike this post" : "Like this post"}
                   >
@@ -215,7 +215,7 @@ const BlogDetailsView = memo(({ blogs, handleLike, user }) => {
                 <div className="flex items-center gap-2">
                   <Link
                     to={`/blog/${blog._id}`}
-                    className="flex items-center gap-2 bg-[var(--primary-main)] hover:bg-[var(--primary-dark)] text-white px-4 py-2 rounded-lg font-medium transition-colors duration-200"
+                    className="flex items-center gap-2 bg-[var(--bp-accent)] hover:bg-[var(--bp-accent-hover)] text-[var(--bp-on-accent)] px-4 py-2 rounded-lg font-medium transition-colors duration-200"
                   >
                     <FaEye />
                     <span>Read Full Post</span>

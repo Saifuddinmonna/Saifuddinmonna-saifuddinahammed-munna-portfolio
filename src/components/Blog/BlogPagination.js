@@ -46,8 +46,8 @@ const BlogPagination = memo(
               disabled={isLoadingAll}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                 isShowingCustom
-                  ? "bg-[var(--primary-main)] text-white shadow-[var(--shadow-sm)]"
-                  : "bg-[var(--background-elevated)] text-[var(--text-secondary)] hover:bg-[var(--primary-light)] hover:text-[var(--primary-dark)]"
+                  ? "bg-[var(--bp-accent)] text-[var(--bp-on-accent)] shadow-[var(--shadow-sm)]"
+                  : "bg-[var(--background-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bp-accent-soft)] hover:text-[var(--bp-accent-soft-text)]"
               } ${isLoadingAll ? "opacity-50 cursor-not-allowed" : ""}`}
               title={`Load ${customLoadCount} posts`}
             >
@@ -67,8 +67,8 @@ const BlogPagination = memo(
               disabled={isLoadingAll}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                 isShowingAll
-                  ? "bg-[var(--primary-main)] text-white shadow-[var(--shadow-sm)]"
-                  : "bg-[var(--background-elevated)] text-[var(--text-secondary)] hover:bg-[var(--primary-light)] hover:text-[var(--primary-dark)]"
+                  ? "bg-[var(--bp-accent)] text-[var(--bp-on-accent)] shadow-[var(--shadow-sm)]"
+                  : "bg-[var(--background-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bp-accent-soft)] hover:text-[var(--bp-accent-soft-text)]"
               } ${isLoadingAll ? "opacity-50 cursor-not-allowed" : ""}`}
               title="Load all posts (1-200)"
             >

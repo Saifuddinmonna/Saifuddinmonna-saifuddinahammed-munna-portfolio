@@ -5,46 +5,76 @@ import { toast } from "react-hot-toast";
 import { FaStar, FaImage } from "react-icons/fa";
 import { useAuth } from "../../auth/context/AuthContext";
 
-const TestimonialForm = () => {
-  console.log("testimonial form load hoyese");
+const emptyForm = {
+  clientName: "",
+  email: "",
+  testimonialText: "",
+  companyName: "",
+  position: "",
+  rating: 5,
+  projectLink: "",
+  clientImageUrlInput: "",
+};
+
+/**
+ * Create mode (no `testimonial` prop) or Edit mode (`testimonial` given).
+ * onSuccess / onCancel are called so the page can close the form and refresh.
+ */
+const TestimonialForm = ({ testimonial = null, onSuccess, onCancel }) => {
+  const isEdit = !!testimonial;
   const queryClient = useQueryClient();
   const { user } = useAuth();
-  const [formData, setFormData] = useState({
-    clientName: "",
-    email: "",
-    testimonialText: "",
-    companyName: "",
-    position: "",
-    rating: 5,
-    projectLink: "",
-    clientImageUrlInput: "",
-  });
+  const [formData, setFormData] = useState(() =>
+    isEdit
+      ? {
+          ...emptyForm,
+          clientName: testimonial.clientName || "",
+          email: testimonial.email || "",
+          testimonialText: testimonial.testimonialText || "",
+          companyName: testimonial.companyName || "",
+          position: testimonial.position || "",
+          rating: Number(testimonial.rating) || 5,
+          projectLink: testimonial.projectLink || "",
+        }
+      : emptyForm
+  );
 
   const [image, setImage] = useState(null);
   const [errors, setErrors] = useState({});
-  const [imagePreview, setImagePreview] = useState(null);
-  //notebooklm.google.com/notebook/
-  // Set default email and name when user is available
-  https: useEffect(() => {
-    if (user) {
+  // edit mode: show the current photo until the user picks another one
+  const [imagePreview, setImagePreview] = useState(isEdit ? testimonial.clientImageURL || null : null);
+
+  // Create mode: default name/email from the logged-in user
+  useEffect(() => {
+    if (user && !isEdit) {
       setFormData(prev => ({
         ...prev,
         email: user.email || "",
         clientName: user.displayName || user.email?.split("@")[0] || "",
       }));
     }
-  }, [user]);
+  }, [user, isEdit]);
 
-  const submitMutation = useMutation({
-    mutationFn: data => testimonialService.submitTestimonial(data),
-
+  const saveMutation = useMutation({
+    mutationFn: data =>
+      isEdit
+        ? testimonialService.updateTestimonial(testimonial._id, data)
+        : testimonialService.submitTestimonial(data),
     onSuccess: () => {
-      queryClient.invalidateQueries(["testimonials"]);
-      toast.success("Testimonial submitted successfully! It will be visible after approval.");
-      resetForm();
+      queryClient.invalidateQueries({ queryKey: ["testimonials"] });
+      toast.success(
+        isEdit
+          ? "Testimonial updated."
+          : "Testimonial submitted successfully! It will be visible after approval."
+      );
+      if (!isEdit) resetForm();
+      if (onSuccess) onSuccess();
     },
     onError: error => {
-      toast.error(error.response?.data?.message || "Failed to submit testimonial");
+      toast.error(
+        error.response?.data?.message ||
+          (isEdit ? "Failed to update testimonial" : "Failed to submit testimonial")
+      );
     },
   });
 
@@ -67,9 +97,6 @@ const TestimonialForm = () => {
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
-  console.log("form data ", formData);
-  console.log("form data image", image);
-
   const isValidImageUrl = url => {
     try {
       new URL(url);
@@ -89,13 +116,15 @@ const TestimonialForm = () => {
 
     const formDataToSend = new FormData();
     Object.keys(formData).forEach(key => {
+      // edit mode: an empty URL box must not wipe the existing photo
+      if (isEdit && key === "clientImageUrlInput" && !formData[key]) return;
       formDataToSend.append(key, formData[key]);
     });
     if (image) {
       formDataToSend.append("clientImageFile", image);
     }
 
-    submitMutation.mutate(formDataToSend);
+    saveMutation.mutate(formDataToSend);
   };
 
   const resetForm = () => {
@@ -161,13 +190,16 @@ const TestimonialForm = () => {
       onSubmit={handleSubmit}
       className="max-w-2xl mx-auto p-6 bg-[var(--background-paper)] rounded-lg shadow-lg"
     >
-      <h2 className="text-2xl font-bold mb-6 text-[var(--text-primary)]">Share Your Experience</h2>
+      <h2 className="text-2xl font-bold mb-6 text-[var(--text-primary)]">
+        {isEdit ? "Edit Your Testimonial" : "Share Your Experience"}
+      </h2>
 
       <div className="space-y-4">
         <div>
-          <label className="block text-[var(--text-primary)] mb-2">Name *</label>
+          <label htmlFor="tf-clientName" className="block text-[var(--text-primary)] mb-2">Name *</label>
           <input
             type="text"
+            id="tf-clientName"
             name="clientName"
             value={formData.clientName}
             onChange={handleInputChange}
@@ -177,9 +209,10 @@ const TestimonialForm = () => {
         </div>
 
         <div>
-          <label className="block text-[var(--text-primary)] mb-2">Email *</label>
+          <label htmlFor="tf-email" className="block text-[var(--text-primary)] mb-2">Email *</label>
           <input
             type="email"
+            id="tf-email"
             name="email"
             value={formData.email}
             onChange={handleInputChange}
@@ -190,9 +223,10 @@ const TestimonialForm = () => {
         </div>
 
         <div>
-          <label className="block text-[var(--text-primary)] mb-2">Company Name *</label>
+          <label htmlFor="tf-companyName" className="block text-[var(--text-primary)] mb-2">Company Name *</label>
           <input
             type="text"
+            id="tf-companyName"
             name="companyName"
             value={formData.companyName}
             onChange={handleInputChange}
@@ -202,9 +236,10 @@ const TestimonialForm = () => {
         </div>
 
         <div>
-          <label className="block text-[var(--text-primary)] mb-2">Position *</label>
+          <label htmlFor="tf-position" className="block text-[var(--text-primary)] mb-2">Position *</label>
           <input
             type="text"
+            id="tf-position"
             name="position"
             value={formData.position}
             onChange={handleInputChange}
@@ -221,6 +256,8 @@ const TestimonialForm = () => {
                 key={star}
                 type="button"
                 onClick={() => setFormData(prev => ({ ...prev, rating: star }))}
+                aria-label={`${star} star${star > 1 ? "s" : ""}`}
+                aria-pressed={star === formData.rating}
                 className="text-2xl"
               >
                 <FaStar className={star <= formData.rating ? "text-yellow-400" : "text-gray-300"} />
@@ -231,8 +268,9 @@ const TestimonialForm = () => {
         </div>
 
         <div>
-          <label className="block text-[var(--text-primary)] mb-2">Your Testimonial *</label>
+          <label htmlFor="tf-testimonialText" className="block text-[var(--text-primary)] mb-2">Your Testimonial *</label>
           <textarea
+            id="tf-testimonialText"
             name="testimonialText"
             value={formData.testimonialText}
             onChange={handleInputChange}
@@ -245,9 +283,10 @@ const TestimonialForm = () => {
         </div>
 
         <div>
-          <label className="block text-[var(--text-primary)] mb-2">Project Link (Optional)</label>
+          <label htmlFor="tf-projectLink" className="block text-[var(--text-primary)] mb-2">Project Link (Optional)</label>
           <input
             type="url"
+            id="tf-projectLink"
             name="projectLink"
             value={formData.projectLink}
             onChange={handleInputChange}
@@ -262,11 +301,12 @@ const TestimonialForm = () => {
             <div className="flex flex-col gap-4">
               {/* Image URL Input */}
               <div>
-                <label className="block text-sm text-[var(--text-secondary)] mb-2">
+                <label htmlFor="tf-clientImageUrlInput" className="block text-sm text-[var(--text-secondary)] mb-2">
                   Or provide an image URL
                 </label>
                 <input
                   type="url"
+                  id="tf-clientImageUrlInput"
                   name="clientImageUrlInput"
                   value={formData.clientImageUrlInput}
                   onChange={handleInputChange}
@@ -313,13 +353,30 @@ const TestimonialForm = () => {
           </div>
         </div>
 
-        <button
-          type="submit"
-          disabled={submitMutation.isLoading}
-          className="w-full py-3 bg-[var(--primary-main)] text-white rounded-lg hover:bg-[var(--primary-dark)] transition-colors duration-300 disabled:opacity-50"
-        >
-          {submitMutation.isLoading ? "Submitting..." : "Submit Testimonial"}
-        </button>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row">
+          {onCancel && (
+            <button
+              type="button"
+              onClick={onCancel}
+              className="py-3 px-6 rounded-lg border border-[var(--border-color)] text-[var(--text-primary)] hover:bg-[var(--background-elevated)] transition-colors duration-300"
+            >
+              Cancel
+            </button>
+          )}
+          <button
+            type="submit"
+            disabled={saveMutation.isPending}
+            className="flex-1 py-3 bg-[var(--primary-main)] text-white rounded-lg hover:bg-[var(--primary-dark)] transition-colors duration-300 disabled:opacity-50"
+          >
+            {saveMutation.isPending
+              ? isEdit
+                ? "Saving..."
+                : "Submitting..."
+              : isEdit
+                ? "Save Changes"
+                : "Submit Testimonial"}
+          </button>
+        </div>
       </div>
     </form>
   );

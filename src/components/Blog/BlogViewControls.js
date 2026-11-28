@@ -30,8 +30,8 @@ const BlogViewControls = memo(
               onClick={onToggleHeader}
               className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                 showHeader
-                  ? "bg-[var(--primary-main)] text-white shadow-[var(--shadow-sm)]"
-                  : "bg-[var(--background-elevated)] text-[var(--text-secondary)] hover:bg-[var(--primary-light)] hover:text-[var(--primary-dark)]"
+                  ? "bg-[var(--bp-accent)] text-[var(--bp-on-accent)] shadow-[var(--shadow-sm)]"
+                  : "bg-[var(--background-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bp-accent-soft)] hover:text-[var(--bp-accent-soft-text)]"
               }`}
               title={showHeader ? "Hide Blog Header" : "Show Blog Header"}
             >
@@ -50,8 +50,8 @@ const BlogViewControls = memo(
                   onClick={() => onCardColumnsChange(cols)}
                   className={`px-3 py-1 rounded text-sm font-medium transition-all duration-200 ${
                     cardColumns === cols
-                      ? "bg-[var(--primary-main)] text-white shadow-[var(--shadow-sm)]"
-                      : "bg-[var(--background-elevated)] text-[var(--text-secondary)] hover:bg-[var(--primary-light)] hover:text-[var(--primary-dark)]"
+                      ? "bg-[var(--bp-accent)] text-[var(--bp-on-accent)] shadow-[var(--shadow-sm)]"
+                      : "bg-[var(--background-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bp-accent-soft)] hover:text-[var(--bp-accent-soft-text)]"
                   }`}
                 >
                   {cols}
@@ -72,8 +72,8 @@ const BlogViewControls = memo(
                     onClick={() => onViewModeChange(mode.id)}
                     className={`flex items-center gap-1 px-3 py-1 rounded text-sm font-medium transition-all duration-200 ${
                       viewMode === mode.id
-                        ? "bg-[var(--primary-main)] text-white shadow-[var(--shadow-sm)]"
-                        : "bg-[var(--background-elevated)] text-[var(--text-secondary)] hover:bg-[var(--primary-light)] hover:text-[var(--primary-dark)]"
+                        ? "bg-[var(--bp-accent)] text-[var(--bp-on-accent)] shadow-[var(--shadow-sm)]"
+                        : "bg-[var(--background-elevated)] text-[var(--text-secondary)] hover:bg-[var(--bp-accent-soft)] hover:text-[var(--bp-accent-soft-text)]"
                     }`}
                     title={mode.label}
                   >
