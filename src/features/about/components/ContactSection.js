@@ -1,88 +1,96 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import {
-  FaLightbulb,
-  FaLanguage,
-  FaStar,
-  FaMapMarkerAlt,
-  FaEnvelope,
-  FaMobileAlt,
-} from "react-icons/fa";
+import { FaEnvelope, FaWhatsapp, FaMapMarkerAlt, FaLanguage, FaStar } from "react-icons/fa";
+import SectionHeading from "./SectionHeading";
+import siteConfig, { whatsappLink } from "shared/config/siteConfig";
 
-const ContactSection = () => {
-  const itemVariants = {
-    hidden: { y: 20, opacity: 0 },
-    visible: { y: 0, opacity: 1, transition: { type: "spring", stiffness: 100 } },
-  };
+// Replaces the old "Contact" + "Call to action" pair, which repeated the same email twice.
+const LANGUAGES = ["Bangla (Native)", "English (Proficient)"];
+const STRENGTHS = [
+  "Analytical thinking",
+  "Problem solving",
+  "Adaptability",
+  "Team collaboration",
+  "Continuous learning",
+];
 
-  return (
-    <section className="py-12 sm:py-16 px-4 sm:px-6 lg:px-8 bg-[var(--background-default)]">
-      <motion.h2
-        className="text-3xl sm:text-4xl font-bold text-center mb-10 sm:mb-12 text-[var(--primary-main)] flex items-center justify-center"
-        initial={{ opacity: 0, y: -20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.5 }}
-        transition={{ duration: 0.5 }}
-      >
-        <FaLightbulb className="mr-3 text-4xl" />
-        Connect & Know More
-      </motion.h2>
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-        <motion.div
-          variants={itemVariants}
-          className="bg-[var(--background-paper)] p-6 rounded-xl shadow-lg"
+const chip =
+  "rounded-full border border-[var(--border-color)] bg-[var(--background-default)] px-3 py-1 text-sm text-[var(--text-primary)]";
+
+const ContactSection = () => (
+  <section className="px-4 py-12 sm:px-6 sm:py-16 lg:px-8" aria-labelledby="about-contact">
+    <motion.div
+      className="mx-auto max-w-4xl rounded-2xl border border-[var(--border-color)] bg-[var(--background-paper)] p-6 text-center shadow-lg sm:p-10"
+      initial={{ opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.3 }}
+      transition={{ duration: 0.5 }}
+    >
+      <SectionHeading
+        id="about-contact"
+        eyebrow="Let's work together"
+        title="Have a project in mind?"
+        subtitle="Tell me what you need. I reply in clear English, and I'm happy to start with a short call or chat."
+      />
+
+      <div className="mb-8 flex flex-wrap justify-center gap-3">
+        <Link
+          to="/contact"
+          className="inline-flex items-center gap-2 rounded-lg bg-[var(--primary-main)] px-6 py-3 font-semibold text-white transition-colors hover:bg-[var(--primary-dark)]"
         >
-          <h3 className="text-xl font-semibold text-[var(--primary-main)] mb-3 flex items-center">
-            <FaLanguage className="mr-2" /> Languages
-          </h3>
-          <ul className="list-disc list-inside ml-4 text-[var(--text-secondary)]">
-            <li>Bangla (Native)</li>
-            <li>English (Proficient)</li>
-          </ul>
-        </motion.div>
-        <motion.div
-          variants={itemVariants}
-          className="bg-[var(--background-paper)] p-6 rounded-xl shadow-lg"
+          Send a message
+        </Link>
+        <a
+          href={`mailto:${siteConfig.email}`}
+          className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-color)] px-6 py-3 font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--background-elevated)]"
         >
-          <h3 className="text-xl font-semibold text-[var(--primary-main)] mb-3 flex items-center">
-            <FaStar className="mr-2" /> Key Strengths
-          </h3>
-          <ul className="list-disc list-inside ml-4 text-[var(--text-secondary)] grid grid-cols-1 sm:grid-cols-2 gap-x-2">
-            <li>Analytical Thinking</li>
-            <li>Problem Solving</li>
-            <li>Adaptability</li>
-            <li>Team Collaboration</li>
-            <li>Continuous Learning</li>
-          </ul>
-        </motion.div>
-        <motion.div
-          variants={itemVariants}
-          className="bg-[var(--background-paper)] p-6 rounded-xl shadow-lg md:col-span-2 lg:col-span-1"
+          <FaEnvelope aria-hidden="true" /> Email me
+        </a>
+        <a
+          href={whatsappLink()}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-color)] px-6 py-3 font-semibold text-[var(--text-primary)] transition-colors hover:bg-[var(--background-elevated)]"
         >
-          <h3 className="text-xl font-semibold text-[var(--primary-main)] mb-3 flex items-center">
-            <FaMapMarkerAlt className="mr-2" /> Contact Information
-          </h3>
-          <ul className="space-y-2 text-[var(--text-secondary)]">
-            <li className="flex items-center">
-              <FaEnvelope className="mr-3 text-[var(--primary-main)]" />{" "}
-              <a
-                href="mailto:saifuddinmonna@email.com"
-                className="hover:text-[var(--primary-main)]"
-              >
-                saifuddinmonna@email.com
-              </a>
-            </li>
-            <li className="flex items-center">
-              <FaMobileAlt className="mr-3 text-[var(--primary-main)]" /> +8801623361191
-            </li>
-            <li className="flex items-center">
-              <FaMapMarkerAlt className="mr-3 text-[var(--primary-main)]" /> Mymensingh, Bangladesh
-            </li>
-          </ul>
-        </motion.div>
+          <FaWhatsapp aria-hidden="true" /> WhatsApp
+        </a>
       </div>
-    </section>
-  );
-};
+
+      <div className="grid gap-6 border-t border-[var(--border-color)] pt-6 text-left sm:grid-cols-3">
+        <div>
+          <h3 className="mb-2 flex items-center gap-2 font-semibold text-[var(--text-primary)]">
+            <FaLanguage className="text-[var(--primary-main)]" aria-hidden="true" /> Languages
+          </h3>
+          <ul className="flex flex-wrap gap-2">
+            {LANGUAGES.map(l => (
+              <li key={l} className={chip}>
+                {l}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="sm:col-span-1">
+          <h3 className="mb-2 flex items-center gap-2 font-semibold text-[var(--text-primary)]">
+            <FaStar className="text-[var(--primary-main)]" aria-hidden="true" /> Strengths
+          </h3>
+          <ul className="flex flex-wrap gap-2">
+            {STRENGTHS.map(s => (
+              <li key={s} className={chip}>
+                {s}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h3 className="mb-2 flex items-center gap-2 font-semibold text-[var(--text-primary)]">
+            <FaMapMarkerAlt className="text-[var(--primary-main)]" aria-hidden="true" /> Based in
+          </h3>
+          <p className="text-[var(--text-secondary)]">{siteConfig.location}</p>
+        </div>
+      </div>
+    </motion.div>
+  </section>
+);
 
 export default ContactSection;

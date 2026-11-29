@@ -7,7 +7,6 @@ const testimonialService = {
   getPublicTestimonials: async () => {
     try {
       const response = await axios.get(`${BASE_API_URL}/api/testimonials/public`);
-      console.log("akhane public testomonial test korsi ", response.data);
       return response.data;
     } catch (error) {
       console.error("Error fetching public testimonials:", error);
@@ -53,7 +52,6 @@ const testimonialService = {
   submitTestimonial: async formData => {
     try {
       const token = getAuthToken();
-      console.log("token from submittestimonial", token);
 
       if (!token) {
         throw new Error("Authentication required");

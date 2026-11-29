@@ -1,318 +1,313 @@
-import React, { useState } from "react";
-import { useDataFetching } from "shared/hooks/useDataFetching";
-import testimonialService from "../services/testimonialService";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { motion, AnimatePresence } from "framer-motion";
+import { FaPlus, FaMinus, FaChevronLeft, FaChevronRight, FaStar, FaUserShield } from "react-icons/fa";
+
+import { useTestimonialLists } from "../hooks/useTestimonialLists";
 import { useAuth } from "features/auth/context/AuthContext";
 import TestimonialCard from "../components/TestimonialCard";
 import TestimonialForm from "../components/TestimonialForm";
 import TestimonialAdminDashboard from "../components/TestimonialAdminDashboard";
-import { motion, AnimatePresence } from "framer-motion";
-import { FaPlus, FaMinus, FaChevronLeft, FaChevronRight } from "react-icons/fa";
-import { toast } from "react-hot-toast";
-import { useIsAdmin } from "features/auth/utils/adminUtils";
+import { averageRating, extractList, isAdminUser, pickFeatured } from "../utils/testimonialUtils";
+
+const PER_PAGE = 9;
+
+const SkeletonGrid = () => (
+  <div className="grid animate-pulse grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+    {[...Array(3)].map((_, i) => (
+      <div
+        key={i}
+        className="h-64 rounded-xl border border-[var(--border-color)] bg-[var(--background-paper)]"
+      />
+    ))}
+  </div>
+);
 
 const TestimonialsPage = () => {
   const { user, dbUser } = useAuth();
+  const isAdmin = isAdminUser(dbUser);
+
   const [showForm, setShowForm] = useState(false);
+  const [editing, setEditing] = useState(null);
+  const [showAdmin, setShowAdmin] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
-  const testimonialsPerPage = 9;
-  const { isAdmin } = useIsAdmin();
+  const formRef = useRef(null);
 
-  // Determine which testimonial fetching function to use based on user role
-  const getTestimonials = async () => {
-    console.log("🔍 [Testimonials] User role:", dbUser?.data?.role);
-    console.log("🔍 [Testimonials] User:", user);
+  // The public list is the same for everybody. It used to be REPLACED by "Your testimonials"
+  // as soon as a visitor logged in, so a client lost sight of everybody else's reviews.
+  const { publicQuery, adminQuery, mineQuery } = useTestimonialLists({ user, isAdmin });
 
-    if (dbUser?.data?.role === "admin") {
-      console.log("🔍 [Testimonials] Fetching admin testimonials");
-      return await testimonialService.getAllTestimonials();
-    } else if (user) {
-      console.log("🔍 [Testimonials] Fetching user testimonials");
-      return await testimonialService.getUserTestimonials();
-    } else {
-      console.log("🔍 [Testimonials] Fetching public testimonials");
-      return await testimonialService.getPublicTestimonials();
-    }
+  const activeQuery = isAdmin ? adminQuery : publicQuery;
+  const allItems = useMemo(() => extractList(activeQuery.data), [activeQuery.data]);
+
+  // What visitors see: approved only (admins see everything, with status badges)
+  const publicItems = useMemo(
+    () => (isAdmin ? allItems : allItems.filter(t => (t.status || "approved") === "approved")),
+    [allItems, isAdmin]
+  );
+  const myItems = useMemo(() => (isAdmin ? [] : extractList(mineQuery.data)), [mineQuery.data, isAdmin]);
+
+  const approvedForStats = useMemo(
+    () => allItems.filter(t => (t.status || "approved") === "approved"),
+    [allItems]
+  );
+  const average = averageRating(approvedForStats);
+
+  const featured = useMemo(
+    () => (!isAdmin && publicItems.length >= 4 ? pickFeatured(publicItems) : null),
+    [publicItems, isAdmin]
+  );
+  const gridItems = useMemo(
+    () => (featured ? publicItems.filter(t => t._id !== featured._id) : publicItems),
+    [publicItems, featured]
+  );
+
+  const totalPages = Math.max(1, Math.ceil(gridItems.length / PER_PAGE));
+  const safePage = Math.min(currentPage, totalPages); // e.g. after deleting the last card of a page
+  const pageItems = gridItems.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
+
+  useEffect(() => {
+    if (showForm) formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [showForm, editing]);
+
+  const openCreate = () => {
+    setEditing(null);
+    setShowForm(v => !v || !!editing);
   };
-
-  // Use the new custom hook for better data handling
-  const {
-    data: testimonialsData,
-    isLoading,
-    error,
-    refetch,
-  } = useDataFetching(["testimonials", dbUser?.data?.email, dbUser?.data?.role], getTestimonials, {
-    staleTime: 1000 * 60 * 5, // 5 minutes
-    enabled: true, // Always enable the query
-    retry: 2,
-  });
-
-  console.log("📊 [Testimonials] Raw data received:", testimonialsData);
-  console.log("📊 [Testimonials] Data type:", typeof testimonialsData);
-  console.log("📊 [Testimonials] Is array:", Array.isArray(testimonialsData));
-
-  const handleSuccess = () => {
+  const openEdit = testimonial => {
+    setEditing(testimonial);
+    setShowForm(true);
+  };
+  const closeForm = () => {
     setShowForm(false);
-    refetch(); // Refetch testimonials after successful submission
-    toast.success("Testimonial submitted successfully!");
+    setEditing(null);
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex justify-center items-center min-h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[var(--primary-main)]"></div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="text-center text-red-500 p-4">
-        <div className="mb-4">
-          <h3 className="text-lg font-semibold">Error Loading Testimonials</h3>
-          <p className="text-sm">{error.message || "Please try again later."}</p>
-        </div>
-        <button
-          onClick={() => refetch()}
-          className="px-4 py-2 bg-[var(--primary-main)] text-white rounded-lg hover:bg-[var(--primary-dark)]"
-        >
-          Retry
-        </button>
-      </div>
-    );
-  }
-
-  // Ensure testimonials is an array with proper data extraction
-  let testimonials = [];
-
-  if (testimonialsData) {
-    if (Array.isArray(testimonialsData)) {
-      testimonials = testimonialsData;
-    } else if (testimonialsData.data && Array.isArray(testimonialsData.data)) {
-      testimonials = testimonialsData.data;
-    } else if (testimonialsData.works && Array.isArray(testimonialsData.works)) {
-      testimonials = testimonialsData.works;
-    } else if (typeof testimonialsData === "object") {
-      // If it's an object, try to find array properties
-      const possibleArrays = Object.values(testimonialsData).filter(val => Array.isArray(val));
-      if (possibleArrays.length > 0) {
-        testimonials = possibleArrays[0];
-      }
-    }
-  }
-
-  console.log("📊 [Testimonials] Final processed testimonials:", testimonials);
-  console.log("📊 [Testimonials] Testimonials count:", testimonials.length);
-
-  // Calculate pagination
-  const totalPages = Math.ceil(testimonials.length / testimonialsPerPage);
-  const indexOfLastTestimonial = currentPage * testimonialsPerPage;
-  const indexOfFirstTestimonial = indexOfLastTestimonial - testimonialsPerPage;
-  const currentTestimonials = testimonials.slice(indexOfFirstTestimonial, indexOfLastTestimonial);
-
-  // Generate page numbers for pagination
-  const getPageNumbers = () => {
-    const pageNumbers = [];
-    const maxVisiblePages = 5;
-
-    if (totalPages <= maxVisiblePages) {
-      // Show all pages if total pages are less than maxVisiblePages
-      for (let i = 1; i <= totalPages; i++) {
-        pageNumbers.push(i);
-      }
-    } else {
-      // Always show first page
-      pageNumbers.push(1);
-
-      // Calculate start and end of visible pages
-      let startPage = Math.max(2, currentPage - 1);
-      let endPage = Math.min(totalPages - 1, currentPage + 1);
-
-      // Adjust if at the start
-      if (currentPage <= 2) {
-        endPage = 4;
-      }
-      // Adjust if at the end
-      if (currentPage >= totalPages - 1) {
-        startPage = totalPages - 3;
-      }
-
-      // Add ellipsis if needed
-      if (startPage > 2) {
-        pageNumbers.push("...");
-      }
-
-      // Add middle pages
-      for (let i = startPage; i <= endPage; i++) {
-        pageNumbers.push(i);
-      }
-
-      // Add ellipsis if needed
-      if (endPage < totalPages - 1) {
-        pageNumbers.push("...");
-      }
-
-      // Always show last page
-      pageNumbers.push(totalPages);
-    }
-
-    return pageNumbers;
-  };
-
-  const handlePageChange = pageNumber => {
-    if (pageNumber === "...") return;
-    setCurrentPage(pageNumber);
+  const goToPage = n => {
+    setCurrentPage(n);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
-  console.log("isadmin form testimonila page ", isAdmin);
+
+  const pageNumbers = useMemo(() => {
+    const start = Math.max(1, Math.min(safePage - 2, totalPages - 4));
+    const end = Math.min(totalPages, start + 4);
+    return Array.from({ length: end - start + 1 }, (_, i) => start + i);
+  }, [safePage, totalPages]);
+
+  const pageBtn = active =>
+    `h-10 min-w-[2.5rem] rounded-lg px-3 text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-main)] ${
+      active
+        ? "bg-[var(--primary-main)] text-white"
+        : "border border-[var(--border-color)] bg-[var(--background-paper)] text-[var(--text-primary)] hover:bg-[var(--background-elevated)]"
+    }`;
+
+  const renderCards = (items, extra = {}) => (
+    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+      {items.map(t => (
+        <motion.div
+          key={t._id}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+        >
+          <TestimonialCard testimonial={t} isAdmin={isAdmin} onEdit={openEdit} {...extra} />
+        </motion.div>
+      ))}
+    </div>
+  );
+
   return (
-    <div className="container mx-auto px-4 py-8">
-      {/* Debug Info - Remove in production */}
-      {isAdmin && (
-        <div className="mb-4 p-4 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800 rounded-lg">
-          <h4 className="font-semibold text-yellow-800 dark:text-yellow-200 mb-2">Debug Info:</h4>
-          <div className="text-sm text-yellow-700 dark:text-yellow-300 space-y-1">
-            <div>User Role: {dbUser?.data?.role || "None"}</div>
-            <div>User Email: {dbUser?.data?.email || "None"}</div>
-            <div>Raw Data Type: {typeof testimonialsData}</div>
-            <div>Raw Data: {JSON.stringify(testimonialsData, null, 2).substring(0, 200)}...</div>
-            <div>Processed Testimonials Count: {testimonials.length}</div>
-          </div>
-        </div>
-      )}
-
-      {/* Show Admin Dashboard for admin users */}
-      {dbUser?.data?.role === "admin" && (
-        <div className="mb-8">
-          <TestimonialAdminDashboard onUpdate={refetch} />
-        </div>
-      )}
-
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <h1 className="text-3xl font-bold text-[var(--text-primary)]">Testimonials</h1>
-          <p className="text-[var(--text-secondary)] mt-2">
-            {dbUser?.data?.role === "admin"
-              ? "All Testimonials"
-              : user
-              ? "Your Testimonials"
-              : "Public Testimonials"}
-            {testimonials.length > 0 && ` (${testimonials.length} total)`}
+    <div className="bg-[var(--background-default)] text-[var(--text-primary)]">
+      <div className="container mx-auto px-4 pb-16 pt-6 sm:pt-10">
+        {/* Header + summary */}
+        <header className="mb-10 text-center">
+          <p className="mb-2 text-sm font-semibold uppercase tracking-widest text-[var(--primary-main)]">
+            Kind words
           </p>
-        </div>
-        {user && (
-          <motion.button
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => setShowForm(!showForm)}
-            className="flex items-center gap-2 bg-[var(--primary-main)] text-white px-4 py-2 rounded-lg hover:bg-[var(--primary-dark)] transition-colors"
-          >
-            {showForm ? (
-              <>
-                <FaMinus />
-                Hide Form
-              </>
-            ) : (
-              <>
-                <FaPlus />
-                Share Your Experience
-              </>
-            )}
-          </motion.button>
-        )}
-      </div>
+          <h1 className="mb-3 text-3xl font-bold sm:text-4xl lg:text-5xl">
+            Client{" "}
+            <span className="bg-gradient-to-r from-[var(--primary-main)] to-[var(--secondary-main)] bg-clip-text text-transparent">
+              Testimonials
+            </span>
+          </h1>
+          <p className="mx-auto max-w-2xl text-[var(--text-secondary)]">
+            What clients and colleagues say about working with me.
+          </p>
 
-      <AnimatePresence>
-        {showForm && user && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.3 }}
-            className="mb-8 overflow-hidden"
-          >
-            <TestimonialForm onSuccess={handleSuccess} onCancel={() => setShowForm(false)} />
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Testimonials Grid */}
-      {testimonials.length > 0 ? (
-        <>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {currentTestimonials.map(testimonial => (
-              <TestimonialCard
-                key={testimonial._id}
-                testimonial={testimonial}
-                onDelete={() => refetch()}
-                onEdit={() => setShowForm(true)}
-              />
-            ))}
-          </div>
-
-          {/* Pagination */}
-          {totalPages > 1 && (
-            <div className="flex justify-center items-center mt-8 space-x-2">
-              <button
-                onClick={() => handlePageChange(currentPage - 1)}
-                disabled={currentPage === 1}
-                className="p-2 rounded-lg border border-[var(--border-main)] disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[var(--background-elevated)]"
-              >
-                <FaChevronLeft />
-              </button>
-
-              {getPageNumbers().map((pageNumber, index) => (
-                <button
-                  key={index}
-                  onClick={() => handlePageChange(pageNumber)}
-                  className={`px-3 py-2 rounded-lg border ${
-                    pageNumber === currentPage
-                      ? "bg-[var(--primary-main)] text-white border-[var(--primary-main)]"
-                      : "border-[var(--border-main)] hover:bg-[var(--background-elevated)]"
-                  } ${pageNumber === "..." ? "cursor-default" : ""}`}
-                  disabled={pageNumber === "..."}
-                >
-                  {pageNumber}
-                </button>
-              ))}
-
-              <button
-                onClick={() => handlePageChange(currentPage + 1)}
-                disabled={currentPage === totalPages}
-                className="p-2 rounded-lg border border-[var(--border-main)] disabled:opacity-50 disabled:cursor-not-allowed hover:bg-[var(--background-elevated)]"
-              >
-                <FaChevronRight />
-              </button>
+          {approvedForStats.length > 0 && (
+            <div className="mt-6 inline-flex flex-wrap items-center justify-center gap-x-6 gap-y-2 rounded-xl border border-[var(--border-color)] bg-[var(--background-paper)] px-6 py-3">
+              <div className="flex items-center gap-2">
+                <FaStar className="text-yellow-400" aria-hidden="true" />
+                <span className="text-xl font-bold">{average.toFixed(1)}</span>
+                <span className="text-sm text-[var(--text-secondary)]">average rating</span>
+              </div>
+              <div className="text-sm text-[var(--text-secondary)]">
+                <span className="text-xl font-bold text-[var(--text-primary)]">
+                  {approvedForStats.length}
+                </span>{" "}
+                {approvedForStats.length === 1 ? "testimonial" : "testimonials"}
+              </div>
             </div>
           )}
-        </>
-      ) : (
-        <div className="text-center text-[var(--text-secondary)] py-8">
-          <div className="text-6xl mb-4">💬</div>
-          <h3 className="text-xl font-semibold text-[var(--text-primary)] mb-2">
-            {dbUser?.data?.role === "admin"
-              ? "No testimonials found"
-              : user
-              ? "You haven't submitted any testimonials yet"
-              : "No testimonials available"}
-          </h3>
-          <p className="mb-4">
-            {dbUser?.data?.role === "admin"
-              ? "Testimonials will appear here once users submit them."
-              : user
-              ? "Share your experience to get started!"
-              : "Check back later for testimonials."}
-          </p>
-          {user && !showForm && (
-            <button
-              onClick={() => setShowForm(true)}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--primary-main)] text-white rounded-lg font-medium hover:bg-[var(--primary-dark)] transition-colors duration-200"
+
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            {user ? (
+              <button
+                type="button"
+                onClick={openCreate}
+                aria-expanded={showForm && !editing}
+                className="inline-flex items-center gap-2 rounded-lg bg-[var(--primary-main)] px-5 py-2.5 font-medium text-white transition-colors hover:bg-[var(--primary-dark)]"
+              >
+                {showForm && !editing ? <FaMinus aria-hidden="true" /> : <FaPlus aria-hidden="true" />}
+                {showForm && !editing ? "Close form" : "Share your experience"}
+              </button>
+            ) : (
+              <Link
+                to="/signup"
+                className="inline-flex items-center gap-2 rounded-lg border border-[var(--primary-main)] px-5 py-2.5 font-medium text-[var(--primary-main)] transition-colors hover:bg-[var(--background-elevated)]"
+              >
+                Log in to share your experience
+              </Link>
+            )}
+            {isAdmin && (
+              <button
+                type="button"
+                onClick={() => setShowAdmin(v => !v)}
+                aria-expanded={showAdmin}
+                className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-color)] px-5 py-2.5 font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--background-elevated)]"
+              >
+                <FaUserShield aria-hidden="true" />
+                {showAdmin ? "Hide admin panel" : "Admin panel"}
+              </button>
+            )}
+          </div>
+        </header>
+
+        {/* Form (create or edit) */}
+        <AnimatePresence>
+          {showForm && user && (
+            <motion.div
+              ref={formRef}
+              initial={{ opacity: 0, y: -12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -12 }}
+              className="mb-10 scroll-mt-24"
             >
-              <FaPlus />
-              Submit Your First Testimonial
-            </button>
+              <TestimonialForm
+                key={editing?._id || "new"}
+                testimonial={editing}
+                onSuccess={closeForm}
+                onCancel={closeForm}
+              />
+            </motion.div>
           )}
-        </div>
-      )}
+        </AnimatePresence>
+
+        {/* Admin tools stay out of the way until opened */}
+        {isAdmin && showAdmin && (
+          <div className="mb-10">
+            <TestimonialAdminDashboard onUpdate={() => adminQuery.refetch()} />
+          </div>
+        )}
+
+        {/* The visitor's own submissions (pending ones are only visible here) */}
+        {myItems.length > 0 && (
+          <section className="mb-12" aria-labelledby="my-testimonials">
+            <h2 id="my-testimonials" className="mb-4 text-xl font-bold">
+              Your submissions
+            </h2>
+            {renderCards(myItems, { showStatus: true })}
+          </section>
+        )}
+
+        {/* Public list */}
+        {activeQuery.isLoading ? (
+          <SkeletonGrid />
+        ) : activeQuery.isError ? (
+          <div className="rounded-xl border border-[var(--border-color)] bg-[var(--background-paper)] p-10 text-center">
+            <p className="mb-4 text-[var(--text-secondary)]">Could not load the testimonials.</p>
+            <button
+              type="button"
+              onClick={() => activeQuery.refetch()}
+              className="rounded-lg bg-[var(--primary-main)] px-4 py-2 text-white hover:bg-[var(--primary-dark)]"
+            >
+              Try again
+            </button>
+          </div>
+        ) : publicItems.length === 0 ? (
+          <div className="rounded-xl border border-[var(--border-color)] bg-[var(--background-paper)] p-10 text-center">
+            <p className="text-[var(--text-secondary)]">
+              No testimonials yet. Be the first to share your experience!
+            </p>
+          </div>
+        ) : (
+          <>
+            {featured && (
+              <section className="mb-8" aria-label="Featured testimonial">
+                <TestimonialCard testimonial={featured} isAdmin={isAdmin} onEdit={openEdit} featured />
+              </section>
+            )}
+
+            {renderCards(pageItems, { showStatus: isAdmin })}
+
+            {totalPages > 1 && (
+              <nav className="mt-10 flex items-center justify-center gap-2" aria-label="Testimonials pages">
+                <button
+                  type="button"
+                  onClick={() => goToPage(Math.max(1, safePage - 1))}
+                  disabled={safePage === 1}
+                  aria-label="Previous page"
+                  className={`${pageBtn(false)} disabled:opacity-40`}
+                >
+                  <FaChevronLeft aria-hidden="true" />
+                </button>
+                {pageNumbers.map(n => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => goToPage(n)}
+                    aria-current={n === safePage ? "page" : undefined}
+                    className={pageBtn(n === safePage)}
+                  >
+                    {n}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => goToPage(Math.min(totalPages, safePage + 1))}
+                  disabled={safePage === totalPages}
+                  aria-label="Next page"
+                  className={`${pageBtn(false)} disabled:opacity-40`}
+                >
+                  <FaChevronRight aria-hidden="true" />
+                </button>
+              </nav>
+            )}
+          </>
+        )}
+
+        {/* Closing call to action */}
+        <section className="mt-16 rounded-2xl border border-[var(--border-color)] bg-[var(--background-paper)] p-8 text-center">
+          <h2 className="mb-2 text-2xl font-bold">Have a project in mind?</h2>
+          <p className="mx-auto mb-5 max-w-xl text-[var(--text-secondary)]">
+            Let's talk about what you need and how I can help you build it.
+          </p>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Link
+              to="/contact"
+              className="rounded-lg bg-[var(--primary-main)] px-6 py-2.5 font-medium text-white transition-colors hover:bg-[var(--primary-dark)]"
+            >
+              Get in touch
+            </Link>
+            <Link
+              to="/gallery"
+              className="rounded-lg border border-[var(--border-color)] px-6 py-2.5 font-medium text-[var(--text-primary)] transition-colors hover:bg-[var(--background-elevated)]"
+            >
+              See my work
+            </Link>
+          </div>
+        </section>
+      </div>
     </div>
   );
 };
