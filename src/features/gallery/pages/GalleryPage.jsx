@@ -4,8 +4,8 @@ import "react-photo-view/dist/react-photo-view.css";
 import { FaSearch, FaList, FaTh, FaThLarge, FaSquare, FaExternalLinkAlt, FaGithub } from "react-icons/fa";
 
 import ProjectGalleryCard from "../components/ProjectGalleryCard";
-import { usePortfolioProjects } from "features/portfolio/hooks/usePortfolioProjects";
-import { SORT, getProjectImages, matchesSearch, sortProjects } from "features/portfolio/utils/portfolioUtils";
+import { usePortfolioProjects } from "../../portfolio/hooks/usePortfolioProjects";
+import { SORT, getProjectImages, matchesSearch, sortProjects } from "../../portfolio/utils/portfolioUtils";
 
 // NOTE: Navbar, progress bar and Footer come from MainLayout (this page is one of its
 // children). The page used to render its own copies too, so they showed up twice.

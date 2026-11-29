@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import "features/home/styles/Main.css";
+import "../../features/home/styles/Main.css";
 import Typewriter from "typewriter-effect";
 
 const HeaderPage = () => {

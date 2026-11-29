@@ -1,7 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { FaStar, FaQuoteLeft, FaCalendarAlt, FaTrash } from "react-icons/fa";
-import { useAuth } from "features/auth/context/AuthContext";
+import { useAuth } from "../../auth/context/AuthContext";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import testimonialService from "../services/testimonialService";
 import { toast } from "react-hot-toast";

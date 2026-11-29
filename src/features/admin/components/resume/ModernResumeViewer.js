@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Document, Page, pdfjs } from "react-pdf";
-import TinyMCEViewer from "shared/components/editor/TinyMCEViewer";
-import DocxViewer from "shared/components/viewers/DocxViewer";
+import TinyMCEViewer from "../../../../shared/components/editor/TinyMCEViewer";
+import DocxViewer from "../../../../shared/components/viewers/DocxViewer";
 import { FaDownload } from "react-icons/fa";
 
 pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.js";

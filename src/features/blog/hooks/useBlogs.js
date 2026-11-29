@@ -1,4 +1,4 @@
-import { useDataFetching } from "shared/hooks/useDataFetching";
+import { useDataFetching } from "../../../shared/hooks/useDataFetching";
 import { blogService } from "../services/blogService";
 
 export const useBlogs = (params = {}) => {

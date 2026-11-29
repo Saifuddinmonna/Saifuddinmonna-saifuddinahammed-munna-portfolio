@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from "react";
-import { useAuth } from "features/auth/context/AuthContext";
+import { useAuth } from "../../auth/context/AuthContext";
 import { socketService } from "../services/socket";
 import { toast } from "react-hot-toast";
 

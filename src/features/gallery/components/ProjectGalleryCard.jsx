@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { FaExternalLinkAlt, FaGithub, FaImages } from "react-icons/fa";
-import { normalizeTech, overviewText } from "features/portfolio/utils/portfolioUtils";
+import { normalizeTech, overviewText } from "../../portfolio/utils/portfolioUtils";
 
 const MAX_CHIPS = 4;
 

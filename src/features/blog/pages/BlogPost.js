@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useMemo } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { blogService } from "../services/blogService";
-import { useAuth } from "features/auth/context/AuthContext";
+import { useAuth } from "../../auth/context/AuthContext";
 import { toast } from "react-hot-toast";
 import {
   FaHeart,
@@ -14,7 +14,7 @@ import {
   FaBookOpen,
 } from "react-icons/fa";
 import { FaArrowLeft, FaArrowRight } from "react-icons/fa";
-import TinyMCEViewer from "shared/components/editor/TinyMCEViewer";
+import TinyMCEViewer from "../../../shared/components/editor/TinyMCEViewer";
 import BlogPagination from "../components/PostPagination/BlogPagination";
 import { useContinuousPages } from "../hooks/useContinuousPages";
 import ReadingProgress from "../components/ReadingProgress";

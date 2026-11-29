@@ -4,9 +4,9 @@ import { toast } from "react-toastify";
 import { useForm } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import * as yup from "yup";
-import { myProjectWorksAPI } from "shared/services/apiService";
-import TinyMCEEditor from "shared/components/editor/TinyMCEEditor";
-import MarkdownEditor from "shared/components/editor/MarkdownEditor";
+import { myProjectWorksAPI } from "../../../shared/services/apiService";
+import TinyMCEEditor from "../../../shared/components/editor/TinyMCEEditor";
+import MarkdownEditor from "../../../shared/components/editor/MarkdownEditor";
 import { motion } from "framer-motion";
 import {
   FaEye,
@@ -18,7 +18,7 @@ import {
   FaArrowUp,
   FaArrowDown,
 } from "react-icons/fa";
-import { useIsAdmin } from "features/auth/utils/adminUtils";
+import { useIsAdmin } from "../../auth/utils/adminUtils";
 
 // Validation schema based on mongoose model
 const validationSchema = yup.object().shape({

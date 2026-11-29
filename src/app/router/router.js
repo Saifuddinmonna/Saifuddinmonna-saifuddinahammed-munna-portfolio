@@ -1,44 +1,44 @@
 import { lazy, Suspense } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
-import PrivateRoute from "features/auth/components/PrivateRoute";
-import ProtectedRoute from "features/auth/components/ProtectedRoute";
-import AdminRoute from "features/auth/components/AdminRoute";
-import Blog from "features/blog/pages/Blog";
-import BlogEditor from "features/blog/pages/BlogEditor";
-import BlogPost from "features/blog/pages/BlogPost";
-import AdminDashboardLayout from "features/admin/layout/AdminDashboardLayout";
-import AdminTestimonialsManager from "features/admin/pages/AdminTestimonialsManager";
-import AdminBlogManager from "features/admin/pages/AdminBlogManager";
-import AdminMyProjectWorksManager from "features/admin/pages/AdminMyProjectWorksManager";
-import MyProjectWorksList from "features/admin/pages/MyProjectWorksList";
-import MyProjectWorksForm from "features/admin/pages/MyProjectWorksForm";
-import MyProjectWorksDetail from "features/admin/pages/MyProjectWorksDetail";
-import TestimonialsPage from "features/testimonials/pages/TestimonialsPage";
-import MyPortfolios from "features/portfolio/pages/MyPortfoliosForHomePage";
-import GalleryPage from "features/gallery/pages/GalleryPage";
-import AdminDashboardHome from "features/admin/pages/AdminDashboardHome";
+import PrivateRoute from "../../features/auth/components/PrivateRoute";
+import ProtectedRoute from "../../features/auth/components/ProtectedRoute";
+import AdminRoute from "../../features/auth/components/AdminRoute";
+import Blog from "../../features/blog/pages/Blog";
+import BlogEditor from "../../features/blog/pages/BlogEditor";
+import BlogPost from "../../features/blog/pages/BlogPost";
+import AdminDashboardLayout from "../../features/admin/layout/AdminDashboardLayout";
+import AdminTestimonialsManager from "../../features/admin/pages/AdminTestimonialsManager";
+import AdminBlogManager from "../../features/admin/pages/AdminBlogManager";
+import AdminMyProjectWorksManager from "../../features/admin/pages/AdminMyProjectWorksManager";
+import MyProjectWorksList from "../../features/admin/pages/MyProjectWorksList";
+import MyProjectWorksForm from "../../features/admin/pages/MyProjectWorksForm";
+import MyProjectWorksDetail from "../../features/admin/pages/MyProjectWorksDetail";
+import TestimonialsPage from "../../features/testimonials/pages/TestimonialsPage";
+import MyPortfolios from "../../features/portfolio/pages/MyPortfoliosForHomePage";
+import GalleryPage from "../../features/gallery/pages/GalleryPage";
+import AdminDashboardHome from "../../features/admin/pages/AdminDashboardHome";
 import { ErrorFallback, NotFoundError } from "../../shared/components/ErrorBoundary";
-import LoadingSpinner from "shared/components/LoadingSpinner";
-import AdminResumesManager from "features/admin/pages/AdminResumesManager";
-import ModernResumeViewer from "features/admin/components/resume/ModernResumeViewer.js";
-import AdminCategoryManager from "features/admin/pages/AdminCategoryManager";
-import AdminGalleryManager from "features/admin/pages/AdminGalleryManager";
-import ResumeFormModal from "features/admin/components/resume/ResumeFormModal";
+import LoadingSpinner from "../../shared/components/LoadingSpinner";
+import AdminResumesManager from "../../features/admin/pages/AdminResumesManager";
+import ModernResumeViewer from "../../features/admin/components/resume/ModernResumeViewer.js";
+import AdminCategoryManager from "../../features/admin/pages/AdminCategoryManager";
+import AdminGalleryManager from "../../features/admin/pages/AdminGalleryManager";
+import ResumeFormModal from "../../features/admin/components/resume/ResumeFormModal";
 
 // Lazy load components
 const MainLayout = lazy(() => import("../layouts/MainLayout.js"));
-const OptimizedHomeLayout = lazy(() => import("features/home/pages/OptimizedHomeLayout"));
-const About = lazy(() => import("features/about/pages/About.js"));
-const ContactPage = lazy(() => import("features/contact/pages/ContactPage"));
-const ProjectPage = lazy(() => import("features/portfolio/pages/ProjectPage"));
+const OptimizedHomeLayout = lazy(() => import("../../features/home/pages/OptimizedHomeLayout"));
+const About = lazy(() => import("../../features/about/pages/About.js"));
+const ContactPage = lazy(() => import("../../features/contact/pages/ContactPage"));
+const ProjectPage = lazy(() => import("../../features/portfolio/pages/ProjectPage"));
 const PortfolioLayout = lazy(
-  () => import("features/portfolio/components/MyPortfolioLayout/PortfolioLayout")
+  () => import("../../features/portfolio/components/MyPortfolioLayout/PortfolioLayout")
 );
-const PortfolioDetailsPage = lazy(() => import("features/portfolio/pages/PortfolioDetailsPage"));
-const MyportfolioImage = lazy(() => import("features/portfolio/pages/MyportfolioImage"));
-const ResumeViewer = lazy(() => import("features/resume/pages/ResumeViewer"));
-const SignIn = lazy(() => import("features/auth/pages/SignIn"));
-const SignUp = lazy(() => import("features/auth/pages/SignUp"));
+const PortfolioDetailsPage = lazy(() => import("../../features/portfolio/pages/PortfolioDetailsPage"));
+const MyportfolioImage = lazy(() => import("../../features/portfolio/pages/MyportfolioImage"));
+const ResumeViewer = lazy(() => import("../../features/resume/pages/ResumeViewer"));
+const SignIn = lazy(() => import("../../features/auth/pages/SignIn"));
+const SignUp = lazy(() => import("../../features/auth/pages/SignUp"));
 
 // Create router configuration
 const router = createBrowserRouter([

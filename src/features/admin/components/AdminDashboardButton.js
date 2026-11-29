@@ -2,8 +2,8 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { FaCog, FaShieldAlt } from "react-icons/fa";
-import { useIsAdminSync } from "features/auth/utils/adminUtils";
-import { useAuth } from "features/auth/context/AuthContext";
+import { useIsAdminSync } from "../../auth/utils/adminUtils";
+import { useAuth } from "../../auth/context/AuthContext";
 
 const AdminDashboardButton = () => {
   // Use the synchronous hook for admin check

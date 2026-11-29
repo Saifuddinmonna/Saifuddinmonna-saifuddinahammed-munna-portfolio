@@ -2,8 +2,8 @@ import React, { useState, useMemo, useEffect, useCallback, useTransition, useRef
 import { keepPreviousData, useQueryClient } from "@tanstack/react-query";
 import { toast } from "react-hot-toast";
 import { blogService } from "../services/blogService";
-import { useAuth } from "features/auth/context/AuthContext";
-import { useDataFetching } from "shared/hooks/useDataFetching";
+import { useAuth } from "../../auth/context/AuthContext";
+import { useDataFetching } from "../../../shared/hooks/useDataFetching";
 import BlogHeader from "../components/BlogHeader";
 import BlogGrid from "../components/BlogGrid";
 import BlogLoading from "../components/BlogLoading";

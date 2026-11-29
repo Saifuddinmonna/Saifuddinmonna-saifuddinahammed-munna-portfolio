@@ -12,8 +12,8 @@ import {
 } from "react-icons/fa";
 import PortfolioOverview from "./PortfolioOverview";
 import { UI } from "../utils";
-import { getProjectImages, normalizeTech } from "features/portfolio/utils/portfolioUtils";
-import { prefetchPortfolioProject } from "features/portfolio/hooks/usePortfolioProjects";
+import { getProjectImages, normalizeTech } from "../../../utils/portfolioUtils";
+import { prefetchPortfolioProject } from "../../../hooks/usePortfolioProjects";
 
 /*
  * Image change behaviour (standard for card grids):

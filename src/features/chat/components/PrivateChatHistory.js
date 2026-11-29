@@ -1,6 +1,6 @@
 import React, { useEffect } from "react";
 import { useSocket } from "../context/SocketProvider";
-import { useAuth } from "features/auth/context/AuthContext";
+import { useAuth } from "../../auth/context/AuthContext";
 import { FaUser, FaCircle } from "react-icons/fa";
 
 const PrivateChatHistory = ({ selectedUser, onSelectUser }) => {

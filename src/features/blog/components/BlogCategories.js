@@ -1,5 +1,5 @@
 import React, { memo, useEffect, useState } from "react";
-import { blogCategoryAPI } from "shared/services/apiService";
+import { blogCategoryAPI } from "../../../shared/services/apiService";
 import { FaChevronDown, FaChevronRight } from "react-icons/fa";
 
 const BlogCategories = memo(({ selectedCategory, handleCategoryChange, activeTab }) => {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo, useContext } from "react";
-import { useAuth } from "features/auth/context/AuthContext";
+import { useAuth } from "../../auth/context/AuthContext";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   FaPaperPlane,
@@ -23,15 +23,15 @@ import EmojiPicker from "emoji-picker-react";
 import { toast } from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import PrivateChatHistory from "./PrivateChatHistory";
-import { ThemeContext } from "shared/theme/ThemeProvider";
-import { theme } from "shared/theme/theme";
+import { ThemeContext } from "../../../shared/theme/ThemeProvider";
+import { theme } from "../../../shared/theme/theme";
 import CreateGroupModal from "./ChatWindowComponents/CreateGroupModal";
 import ChatHeader from "./ChatWindowComponents/ChatHeader";
 import ChatTabs from "./ChatWindowComponents/ChatTabs";
 import ChatSidebar from "./ChatWindowComponents/ChatSidebar";
 import ChatArea from "./ChatWindowComponents/ChatArea";
 import { useSocket } from "../context/SocketProvider";
-import { useIsAdminSync } from "features/auth/utils/adminUtils";
+import { useIsAdminSync } from "../../auth/utils/adminUtils";
 
 const ChatWindow = ({ isChatOpen, onCloseChat }) => {
   const {

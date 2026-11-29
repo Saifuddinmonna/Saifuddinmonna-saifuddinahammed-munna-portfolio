@@ -1,6 +1,6 @@
 import axios from "axios";
-import { getAuthToken, handleAuthError } from "shared/services/apiService";
-import { BASE_API_URL } from "shared/utils/apiConfig";
+import { getAuthToken, handleAuthError } from "../../../shared/services/apiService";
+import { BASE_API_URL } from "../../../shared/utils/apiConfig";
 
 const testimonialService = {
   // Get public testimonials (no auth required)

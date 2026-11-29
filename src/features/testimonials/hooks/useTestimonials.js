@@ -1,4 +1,4 @@
-import { useDataFetching } from "shared/hooks/useDataFetching";
+import { useDataFetching } from "../../../shared/hooks/useDataFetching";
 import testimonialService from "../services/testimonialService";
 
 export const useTestimonials = (userRole = null) => {

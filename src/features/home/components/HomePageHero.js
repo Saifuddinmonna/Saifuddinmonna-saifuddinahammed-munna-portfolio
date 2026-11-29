@@ -3,7 +3,7 @@ import "../styles/Main.css"; // Updated path to assets directory
 import Typewriter from "typewriter-effect";
 import { motion } from "framer-motion"; // Framer Motion import kora
 import { Link } from "react-router-dom"; // Add this import
-import ResumeButtons from "features/resume/components/ResumeButtons";
+import ResumeButtons from "../../resume/components/ResumeButtons";
 
 // Lazy load social links component
 const SocialLinks = lazy(() => import("./SocialLinks"));

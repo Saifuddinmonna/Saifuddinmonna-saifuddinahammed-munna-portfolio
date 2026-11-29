@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { FaPlus } from "react-icons/fa";
-import { resumeAPI } from "shared/services/apiService";
+import { resumeAPI } from "../../../../shared/services/apiService";
 import ResumeFormModal from "./ResumeFormModal";
 import ModernResumeViewer from "./ModernResumeViewer";
 import ResumeList from "./ResumeList";

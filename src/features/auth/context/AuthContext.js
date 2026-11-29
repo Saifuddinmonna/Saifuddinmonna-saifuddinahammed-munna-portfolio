@@ -8,12 +8,12 @@ import {
   signInWithPopup,
   updateProfile,
 } from "firebase/auth";
-import { auth } from "shared/config/firebase.config";
+import { auth } from "../../../shared/config/firebase.config";
 import { toast } from "react-toastify";
-import { getCurrentUserProfile } from "shared/services/apiService";
+import { getCurrentUserProfile } from "../../../shared/services/apiService";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
-import { BASE_API_URL } from "shared/utils/apiConfig";
+import { BASE_API_URL } from "../../../shared/utils/apiConfig";
 
 const AuthContext = createContext();
 

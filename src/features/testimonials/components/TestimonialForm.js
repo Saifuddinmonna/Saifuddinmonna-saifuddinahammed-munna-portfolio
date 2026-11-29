@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import testimonialService from "../services/testimonialService";
 import { toast } from "react-hot-toast";
 import { FaStar, FaImage } from "react-icons/fa";
-import { useAuth } from "features/auth/context/AuthContext";
+import { useAuth } from "../../auth/context/AuthContext";
 
 const TestimonialForm = () => {
   console.log("testimonial form load hoyese");

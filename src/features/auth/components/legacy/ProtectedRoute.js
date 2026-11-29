@@ -1,7 +1,7 @@
 import React from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth } from "../auth/context/AuthContext";
-import { Spinner } from "shared/components/ui/Spinner";
+import { Spinner } from "../../../../shared/components/ui/Spinner";
 
 const ProtectedRoute = ({ children }) => {
   const { user, loading } = useAuth();

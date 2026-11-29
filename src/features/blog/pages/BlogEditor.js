@@ -3,9 +3,9 @@ import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "react-hot-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { blogService } from "../services/blogService";
-import { blogCategoryAPI, createBlogMultipart, deleteBlogImage } from "shared/services/apiService";
-import { useAuth } from "features/auth/context/AuthContext";
-import TinyMCEEditor from "shared/components/editor/TinyMCEEditor";
+import { blogCategoryAPI, createBlogMultipart, deleteBlogImage } from "../../../shared/services/apiService";
+import { useAuth } from "../../auth/context/AuthContext";
+import TinyMCEEditor from "../../../shared/components/editor/TinyMCEEditor";
 import Select, { components } from "react-select";
 
 const BlogEditor = () => {

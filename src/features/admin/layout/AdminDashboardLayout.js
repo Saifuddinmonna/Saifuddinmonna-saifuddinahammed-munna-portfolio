@@ -13,7 +13,7 @@ import {
   FaFileAlt,
   FaSitemap,
 } from "react-icons/fa";
-import { useAuth } from "features/auth/context/AuthContext";
+import { useAuth } from "../../auth/context/AuthContext";
 
 const AdminDashboardLayout = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false); // Changed to false for mobile

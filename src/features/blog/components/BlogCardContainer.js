@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect } from "react";
 import { blogService } from "../services/blogService";
 import { toast } from "react-hot-toast";
-import { useAuth } from "features/auth/context/AuthContext";
+import { useAuth } from "../../auth/context/AuthContext";
 import BlogCard from "./BlogCard";
 import BlogOptimizationTest from "./BlogOptimizationTest";
 

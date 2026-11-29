@@ -1,15 +1,15 @@
 import React, { useState, useEffect, lazy, Suspense } from "react";
 import ReactConfetti from "react-confetti";
 import { motion } from "framer-motion";
-import IntersectionLoader from "shared/performance/IntersectionLoader";
+import IntersectionLoader from "../../../shared/performance/IntersectionLoader";
 
 // Lazy load all components for better performance
 const HomePageHero = lazy(() => import("../components/HomePageHero"));
-const SkillChart = lazy(() => import("features/skills/components/SkillChart"));
-const MyPortfolios = lazy(() => import("features/portfolio/pages/MyPortfoliosForHomePage"));
-const MyServicesv2 = lazy(() => import("features/my-services/components/MyServicesv2"));
+const SkillChart = lazy(() => import("../../skills/components/SkillChart"));
+const MyPortfolios = lazy(() => import("../../portfolio/pages/MyPortfoliosForHomePage"));
+const MyServicesv2 = lazy(() => import("../../my-services/components/MyServicesv2"));
 const HomeLayoutComponents = lazy(() => import("../components/HomeLayoutComponents"));
-const ContactMeForHomePage = lazy(() => import("features/contact/components/ContactMeForHomePage"));
+const ContactMeForHomePage = lazy(() => import("../../contact/components/ContactMeForHomePage"));
 
 // Loading skeleton components
 const HeroSkeleton = () => (

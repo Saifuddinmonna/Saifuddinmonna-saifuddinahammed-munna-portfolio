@@ -12,7 +12,7 @@ import {
   FaChevronUp,
 } from "react-icons/fa";
 
-import { getAllPortfolioProjects, getPortfolioProject } from "shared/services/apiService";
+import { getAllPortfolioProjects, getPortfolioProject } from "../../../shared/services/apiService";
 
 const MyportfolioImage = () => {
   const [datas, setDatas] = useState();

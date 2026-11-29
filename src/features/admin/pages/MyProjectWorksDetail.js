@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { toast } from "react-toastify";
-import { myProjectWorksAPI } from "shared/services/apiService";
+import { myProjectWorksAPI } from "../../../shared/services/apiService";
 import { motion } from "framer-motion";
 import { FaArrowLeft, FaEdit, FaTrash, FaSpinner, FaEye, FaEyeSlash } from "react-icons/fa";
-import MarkdownEditor from "shared/components/editor/MarkdownEditor";
+import MarkdownEditor from "../../../shared/components/editor/MarkdownEditor";
 
 // Skeleton Loading Components
 const DetailSkeleton = () => (

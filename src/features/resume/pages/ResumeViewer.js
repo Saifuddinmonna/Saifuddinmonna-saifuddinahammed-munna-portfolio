@@ -5,9 +5,9 @@ import { Helmet } from "react-helmet";
 import "react-pdf/dist/esm/Page/AnnotationLayer.css";
 import "react-pdf/dist/esm/Page/TextLayer.css";
 import "./ResumeViewer.css";
-import { resumeAPI, resumeApiPdf, resumeApiDoxc } from "shared/services/apiService";
-import TinyMCEViewer from "shared/components/editor/TinyMCEViewer";
-import DocxViewer from "shared/components/viewers/DocxViewer";
+import { resumeAPI, resumeApiPdf, resumeApiDoxc } from "../../../shared/services/apiService";
+import TinyMCEViewer from "../../../shared/components/editor/TinyMCEViewer";
+import DocxViewer from "../../../shared/components/viewers/DocxViewer";
 
 // PDF.js worker (version in /public matches react-pdf's pdfjs-dist 4.8.69)
 pdfjs.GlobalWorkerOptions.workerSrc = `${process.env.PUBLIC_URL || ""}/pdf.worker.min.js`;

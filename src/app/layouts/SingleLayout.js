@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useEffect } from "react";
 import ReactConfetti from "react-confetti";
 import { Outlet } from "react-router-dom";
-import NavbarPage2 from "features/navigation/components/NavbarPage"; // Assuming NavbarPage2 is the correct Navbar component
+import NavbarPage2 from "../../features/navigation/components/NavbarPage"; // Assuming NavbarPage2 is the correct Navbar component
 
 const SingleLayout = () => {
   c;

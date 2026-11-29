@@ -2,11 +2,11 @@ import React, { useState, useEffect, useContext } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useQueryClient } from "@tanstack/react-query";
-import { prefetchPortfolioData } from "features/portfolio/hooks/usePortfolioProjects";
+import { prefetchPortfolioData } from "../../portfolio/hooks/usePortfolioProjects";
 import { FaSun, FaMoon } from "react-icons/fa";
-import { ThemeContext } from "shared/theme/ThemeProvider";
-import AuthNav from "features/auth/components/AuthNav";
-import AdminDashboardButton from "features/admin/components/AdminDashboardButton";
+import { ThemeContext } from "../../../shared/theme/ThemeProvider";
+import AuthNav from "../../auth/components/AuthNav";
+import AdminDashboardButton from "../../admin/components/AdminDashboardButton";
 
 const NavbarPage = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -44,7 +44,7 @@ const NavbarPage = () => {
   // Warm the My Work page (code + data) as soon as the visitor shows interest,
   // so the page opens with its projects already loaded.
   const warmMyWork = () => {
-    import("features/portfolio/components/MyPortfolioLayout/PortfolioLayout");
+    import("../../portfolio/components/MyPortfolioLayout/PortfolioLayout");
     prefetchPortfolioData(queryClient);
   };
   const prefetchProps = item =>

@@ -1,8 +1,8 @@
 import React, { useContext } from "react";
 import { FaPaperPlane, FaTimes, FaSmile, FaCheck, FaUsers } from "react-icons/fa";
 import EmojiPicker from "emoji-picker-react";
-import { ThemeContext } from "shared/theme/ThemeProvider";
-import { useIsAdminSync } from "features/auth/utils/adminUtils";
+import { ThemeContext } from "../../../../shared/theme/ThemeProvider";
+import { useIsAdminSync } from "../../../auth/utils/adminUtils";
 
 const ChatArea = ({
   connected,

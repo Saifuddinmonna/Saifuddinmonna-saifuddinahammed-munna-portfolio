@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useContext } from "react";
 import { FaFilePdf, FaFileWord, FaVideo } from "react-icons/fa";
-import TinyMCEEditor from "shared/components/editor/TinyMCEEditor";
+import TinyMCEEditor from "../../../../shared/components/editor/TinyMCEEditor";
 import FileUpload from "./FileUpload";
-import { ThemeContext } from "shared/theme/ThemeProvider";
-import { theme } from "shared/theme/theme";
+import { ThemeContext } from "../../../../shared/theme/ThemeProvider";
+import { theme } from "../../../../shared/theme/theme";
 
 const ResumeFormModal = ({ open, onClose, onSubmit, initialData, isEdit }) => {
   // Theme context

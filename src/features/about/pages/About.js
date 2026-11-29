@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useContext, Suspense, lazy } from "react";
 import ReactConfetti from "react-confetti";
 import { motion } from "framer-motion";
-import { ThemeContext } from "shared/theme/ThemeProvider";
+import { ThemeContext } from "../../../shared/theme/ThemeProvider";
 
 // Lazy load all components for better performance
 const HeroSection = lazy(() => import("../components/HeroSection"));

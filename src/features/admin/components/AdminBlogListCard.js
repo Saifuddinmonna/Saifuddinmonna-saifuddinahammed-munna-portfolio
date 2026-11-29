@@ -10,8 +10,8 @@ import {
   FaCalendarAlt,
   FaClock,
 } from "react-icons/fa";
-import { useAuth } from "features/auth/context/AuthContext";
-import { useCanEdit, useCanDelete } from "features/auth/utils/adminUtils";
+import { useAuth } from "../../auth/context/AuthContext";
+import { useCanEdit, useCanDelete } from "../../auth/utils/adminUtils";
 
 const AdminBlogListCard = ({ post, onDelete, onLike, onEdit, onView, isAdmin }) => {
   const { user } = useAuth();

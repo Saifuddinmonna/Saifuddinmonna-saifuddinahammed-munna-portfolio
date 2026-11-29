@@ -2,12 +2,12 @@ import React, { useState, useEffect } from "react";
 
 import { motion } from "framer-motion";
 import HomePageHero from "../components/HomePageHero";
-import SkillDetails from "features/skills/components/SkillProgressbar";
-import SkillChart from "features/skills/components/SkillChart";
-import MyPortfolios from "features/portfolio/pages/MyPortfoliosForHomePage";
-import MyServicesv2 from "features/my-services/components/MyServicesv2";
+import SkillDetails from "../../skills/components/SkillProgressbar";
+import SkillChart from "../../skills/components/SkillChart";
+import MyPortfolios from "../../portfolio/pages/MyPortfoliosForHomePage";
+import MyServicesv2 from "../../my-services/components/MyServicesv2";
 import HomeLayoutComponents from "../components/HomeLayoutComponents";
-import ContactMeForHomePage from "features/contact/components/ContactMeForHomePage";
+import ContactMeForHomePage from "../../contact/components/ContactMeForHomePage";
 
 /**
  * Animation variants for section transitions

@@ -1,5 +1,5 @@
 import { io } from "socket.io-client";
-import { BASE_API_URL } from "shared/utils/apiConfig";
+import { BASE_API_URL } from "../../../shared/utils/apiConfig";
 
 const SOCKET_URL = BASE_API_URL;
 

@@ -1,5 +1,5 @@
-import { useDataFetching } from "shared/hooks/useDataFetching";
-import { myProjectWorksAPI } from "shared/services/apiService";
+import { useDataFetching } from "../../../shared/hooks/useDataFetching";
+import { myProjectWorksAPI } from "../../../shared/services/apiService";
 
 export const useMyProjectWorks = (params = {}) => {
   return useDataFetching(

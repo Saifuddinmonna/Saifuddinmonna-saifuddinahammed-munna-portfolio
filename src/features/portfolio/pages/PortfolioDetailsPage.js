@@ -27,9 +27,9 @@ import {
   FaCheckCircle,
   FaExpand,
 } from "react-icons/fa";
-import { usePortfolioProject } from "features/portfolio/hooks/usePortfolioProjects";
-import { getProjectImages, normalizeTech } from "features/portfolio/utils/portfolioUtils";
-import { UI } from "features/portfolio/components/MyPortfolioLayout/utils";
+import { usePortfolioProject } from "../hooks/usePortfolioProjects";
+import { getProjectImages, normalizeTech } from "../utils/portfolioUtils";
+import { UI } from "../components/MyPortfolioLayout/utils";
 
 // ---------- helpers ----------
 const formatDate = value => {

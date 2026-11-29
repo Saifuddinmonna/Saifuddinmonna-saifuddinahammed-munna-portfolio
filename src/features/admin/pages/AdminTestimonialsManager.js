@@ -1,7 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { FaComments, FaExclamationTriangle } from "react-icons/fa";
-import TestimonialAdminDashboard from "features/testimonials/components/TestimonialAdminDashboard";
+import TestimonialAdminDashboard from "../../testimonials/components/TestimonialAdminDashboard";
 
 const AdminTestimonialsManager = () => {
   return (

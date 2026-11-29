@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { getAllPortfolioProjects, getAllCategories, getProjectWork } from "shared/services/apiService";
+import { getAllPortfolioProjects, getAllCategories, getProjectWork } from "../../../shared/services/apiService";
 
 export const portfolioProjectsKey = category => ["portfolio-projects", category || "all"];
 export const portfolioCategoriesKey = ["portfolio-categories"];

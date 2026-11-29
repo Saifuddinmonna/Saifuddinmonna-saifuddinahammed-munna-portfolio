@@ -2,7 +2,7 @@ import React from "react";
 import { useParams, Link } from "react-router-dom";
 // import portfoliosData from "../components/MyPortfolios/portfolios.json"; //
 import { useState, useEffect } from "react";
-import { getAllPortfolioProjects, getPortfolioProject } from "shared/services/apiService";
+import { getAllPortfolioProjects, getPortfolioProject } from "../../../shared/services/apiService";
 // Adjust path if ProjectPage.js is elsewhere
 import {
   FaExternalLinkAlt,
@@ -14,7 +14,7 @@ import {
   FaLink,
   FaExclamationCircle,
 } from "react-icons/fa";
-import NavbarPage from "features/navigation/components/NavbarPage"; // Corrected import to NavbarPage.js
+import NavbarPage from "../../navigation/components/NavbarPage"; // Corrected import to NavbarPage.js
 
 const ProjectPage = () => {
   const { datasServer, setDatasServer } = useState();

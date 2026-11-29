@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { blogCategoryAPI } from "shared/services/apiService";
+import { blogCategoryAPI } from "../../../shared/services/apiService";
 import { toast } from "react-toastify";
 import { FaPlus, FaEdit, FaTrash, FaSitemap, FaListUl } from "react-icons/fa";
 

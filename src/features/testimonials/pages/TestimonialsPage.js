@@ -1,14 +1,14 @@
 import React, { useState } from "react";
-import { useDataFetching } from "shared/hooks/useDataFetching";
+import { useDataFetching } from "../../../shared/hooks/useDataFetching";
 import testimonialService from "../services/testimonialService";
-import { useAuth } from "features/auth/context/AuthContext";
+import { useAuth } from "../../auth/context/AuthContext";
 import TestimonialCard from "../components/TestimonialCard";
 import TestimonialForm from "../components/TestimonialForm";
 import TestimonialAdminDashboard from "../components/TestimonialAdminDashboard";
 import { motion, AnimatePresence } from "framer-motion";
 import { FaPlus, FaMinus, FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import { toast } from "react-hot-toast";
-import { useIsAdmin } from "features/auth/utils/adminUtils";
+import { useIsAdmin } from "../../auth/utils/adminUtils";
 
 const TestimonialsPage = () => {
   const { user, dbUser } = useAuth();

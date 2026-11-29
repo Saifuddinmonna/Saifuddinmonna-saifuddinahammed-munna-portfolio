@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "react-toastify";
-import { myProjectWorksAPI } from "shared/services/apiService";
+import { myProjectWorksAPI } from "../../../shared/services/apiService";
 import { motion } from "framer-motion";
 import {
   FaEdit,
@@ -15,8 +15,8 @@ import {
   FaList,
   FaTable,
 } from "react-icons/fa";
-import { useDataFetching } from "shared/hooks/useDataFetching";
-import { useIsAdmin } from "features/auth/utils/adminUtils";
+import { useDataFetching } from "../../../shared/hooks/useDataFetching";
+import { useIsAdmin } from "../../auth/utils/adminUtils";
 
 // Skeleton Loading Component
 const ProjectSkeleton = () => (

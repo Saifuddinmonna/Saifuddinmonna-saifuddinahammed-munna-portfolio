@@ -1,6 +1,6 @@
 import axios from "axios";
-import { BASE_API_URL } from "shared/utils/apiConfig";
-import { auth, authReady } from "shared/config/firebase.config";
+import { BASE_API_URL } from "../../../shared/utils/apiConfig";
+import { auth, authReady } from "../../../shared/config/firebase.config";
 import { signInWithEmailAndPassword } from "firebase/auth";
 
 // Sign-in function that ensures persistence is set before signing in

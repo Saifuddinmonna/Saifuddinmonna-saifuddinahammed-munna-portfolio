@@ -1,16 +1,16 @@
 import React from "react";
 // import { useState } from "react"; // DISABLED FOR PERFORMANCE
 // ... other imports
-import NavbarPage2 from "features/navigation/components/NavbarPage";
+import NavbarPage2 from "../../features/navigation/components/NavbarPage";
 import Footer from "./Footer";
-import RouteSeo from "shared/seo/RouteSeo";
+import RouteSeo from "../../shared/seo/RouteSeo";
 import { Outlet } from "react-router-dom";
 import { motion, useScroll } from "framer-motion";
-import ContactPage from "features/contact/pages/ContactPage";
-import aboutPageForHome from "features/about/components/aboutPageForHome"; // Assuming this is a component you want to include
+import ContactPage from "../../features/contact/pages/ContactPage";
+import aboutPageForHome from "../../features/about/components/aboutPageForHome"; // Assuming this is a component you want to include
 // SOCKET.IO CHAT COMPONENTS DISABLED FOR PERFORMANCE
-// import ChatBubble from "features/chat/components/ChatBubble.js";
-// import ChatWindow from "features/chat/components/ChatWindow.js";
+// import ChatBubble from "../../features/chat/components/ChatBubble.js";
+// import ChatWindow from "../../features/chat/components/ChatWindow.js";
 
 const MainLayout = () => {
   const { scrollYProgress } = useScroll();

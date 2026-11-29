@@ -7,8 +7,8 @@ import { CategorySidebar, SearchAndFilters, LoadingSkeleton, PortfolioCard } fro
 import {
   usePortfolioProjects,
   usePortfolioCategories,
-} from "features/portfolio/hooks/usePortfolioProjects";
-import { matchesSearch, sortProjects } from "features/portfolio/utils/portfolioUtils";
+} from "../../hooks/usePortfolioProjects";
+import { matchesSearch, sortProjects } from "../../utils/portfolioUtils";
 import {
   SORT_OPTIONS,
   STYLE_OPTIONS,

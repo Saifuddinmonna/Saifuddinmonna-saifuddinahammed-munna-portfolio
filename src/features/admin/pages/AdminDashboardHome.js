@@ -26,8 +26,8 @@ import {
   getTestimonials,
   getCategories,
   getResumes,
-} from "shared/services/apiService";
-import { useIsAdmin } from "features/auth/utils/adminUtils";
+} from "../../../shared/services/apiService";
+import { useIsAdmin } from "../../auth/utils/adminUtils";
 
 const AdminDashboardHome = () => {
   const [stats, setStats] = useState({

@@ -1,6 +1,6 @@
 import React, { useContext } from "react";
-import { ThemeContext } from "shared/theme/ThemeProvider"; // Adjust path if App.js is elsewhere
-import { theme } from "shared/theme/theme"; // Adjust path if theme.js is elsewhere
+import { ThemeContext } from "../../../shared/theme/ThemeProvider"; // Adjust path if App.js is elsewhere
+import { theme } from "../../../shared/theme/theme"; // Adjust path if theme.js is elsewhere
 import {
   BarChart,
   Bar,

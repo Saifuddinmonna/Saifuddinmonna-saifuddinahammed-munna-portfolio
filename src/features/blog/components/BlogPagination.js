@@ -1,5 +1,5 @@
 import React, { memo } from "react";
-import Pagination from "shared/components/ui/Pagination";
+import Pagination from "../../../shared/components/ui/Pagination";
 import { FaDownload, FaList } from "react-icons/fa";
 
 const BlogPagination = memo(

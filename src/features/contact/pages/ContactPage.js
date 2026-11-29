@@ -5,7 +5,7 @@ import "react-toastify/dist/ReactToastify.css";
 import { FaFacebookF, FaLinkedinIn, FaTwitter, FaGithub } from "react-icons/fa";
 import emailjs from "@emailjs/browser";
 import { motion } from "framer-motion";
-import { ThemeContext } from "shared/theme/ThemeProvider";
+import { ThemeContext } from "../../../shared/theme/ThemeProvider";
 
 // Icons (replace with your preferred icon library like react-icons)
 const MapPinIcon = () => (

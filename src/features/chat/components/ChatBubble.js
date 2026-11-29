@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import { FaComments, FaTimes } from "react-icons/fa";
-import { useAuth } from "features/auth/context/AuthContext";
+import { useAuth } from "../../auth/context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import { useSocket } from "../context/SocketProvider";
 

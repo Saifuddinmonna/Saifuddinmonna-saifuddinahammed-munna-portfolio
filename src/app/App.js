@@ -11,7 +11,7 @@ import "react-toastify/dist/ReactToastify.css";
 import { Toaster } from "react-hot-toast";
 
 // Import SocketProvider directly - DISABLED FOR PERFORMANCE
-// import { SocketProvider } from "features/chat/context/SocketProvider";
+// import { SocketProvider } from "../features/chat/context/SocketProvider";
 import { ErrorBoundary } from "../shared/components/ErrorBoundary";
 import { initializeErrorHandling } from "../shared/utils/errorHandler";
 import WhatsAppButton from "../shared/components/ui/WhatsAppButton";

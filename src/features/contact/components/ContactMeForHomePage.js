@@ -1,7 +1,7 @@
 import React, { useContext } from "react";
 import { motion } from "framer-motion";
 import { FaEnvelope, FaPhone, FaMapMarkerAlt } from "react-icons/fa";
-import { ThemeContext } from "shared/theme/ThemeProvider";
+import { ThemeContext } from "../../../shared/theme/ThemeProvider";
 
 const ContactMeForHomePage = () => {
   const { isDarkMode } = useContext(ThemeContext);

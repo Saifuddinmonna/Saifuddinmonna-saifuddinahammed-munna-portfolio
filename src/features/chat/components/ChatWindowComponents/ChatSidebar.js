@@ -1,7 +1,7 @@
 import React from "react";
 import { FaUsers, FaChevronLeft } from "react-icons/fa";
 import { toast } from "react-hot-toast";
-import { useIsAdminSync } from "features/auth/utils/adminUtils";
+import { useIsAdminSync } from "../../../auth/utils/adminUtils";
 
 const ChatSidebar = ({
   activeChatTab,

@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { UI } from "features/portfolio/components/MyPortfolioLayout/utils";
+import { UI } from "../components/MyPortfolioLayout/utils";
 import { FaExternalLinkAlt, FaGithub } from "react-icons/fa";
-import { getAllPortfolioProjects } from "shared/services/apiService";
+import { getAllPortfolioProjects } from "../../../shared/services/apiService";
 
 // How many projects to show on the home page
 const HOME_PROJECT_COUNT = 4;
