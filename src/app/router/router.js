@@ -17,7 +17,7 @@ import TestimonialsPage from "features/testimonials/pages/TestimonialsPage";
 import MyPortfolios from "features/portfolio/pages/MyPortfoliosForHomePage";
 import GalleryPage from "features/gallery/pages/GalleryPage";
 import AdminDashboardHome from "features/admin/pages/AdminDashboardHome";
-import { ErrorFallback, NotFoundError } from "shared/components/ErrorBoundary";
+import { ErrorFallback, NotFoundError } from "../../shared/components/ErrorBoundary";
 import LoadingSpinner from "shared/components/LoadingSpinner";
 import AdminResumesManager from "features/admin/pages/AdminResumesManager";
 import ModernResumeViewer from "features/admin/components/resume/ModernResumeViewer.js";
@@ -31,7 +31,9 @@ const OptimizedHomeLayout = lazy(() => import("features/home/pages/OptimizedHome
 const About = lazy(() => import("features/about/pages/About.js"));
 const ContactPage = lazy(() => import("features/contact/pages/ContactPage"));
 const ProjectPage = lazy(() => import("features/portfolio/pages/ProjectPage"));
-const PortfolioLayout = lazy(() => import("features/portfolio/components/MyPortfolioLayout/PortfolioLayout"));
+const PortfolioLayout = lazy(
+  () => import("features/portfolio/components/MyPortfolioLayout/PortfolioLayout")
+);
 const PortfolioDetailsPage = lazy(() => import("features/portfolio/pages/PortfolioDetailsPage"));
 const MyportfolioImage = lazy(() => import("features/portfolio/pages/MyportfolioImage"));
 const ResumeViewer = lazy(() => import("features/resume/pages/ResumeViewer"));

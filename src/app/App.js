@@ -2,21 +2,21 @@ import { RouterProvider } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, lazy } from "react";
 
-import { ThemeProvider } from "shared/theme/ThemeProvider";
+import { ThemeProvider } from "../shared/theme/ThemeProvider";
 import router from "./router/router";
 
-import { AuthProvider } from "features/auth/context/AuthContext";
+import { AuthProvider } from "../features/auth/context/AuthContext";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import { Toaster } from "react-hot-toast";
 
 // Import SocketProvider directly - DISABLED FOR PERFORMANCE
 // import { SocketProvider } from "features/chat/context/SocketProvider";
-import { ErrorBoundary } from "shared/components/ErrorBoundary";
-import { initializeErrorHandling } from "shared/utils/errorHandler";
-import WhatsAppButton from "shared/components/ui/WhatsAppButton";
-const PerformanceMonitor = lazy(() => import("shared/performance/PerformanceMonitor"));
-const PerformanceOptimizer = lazy(() => import("shared/performance/PerformanceOptimizer"));
+import { ErrorBoundary } from "../shared/components/ErrorBoundary";
+import { initializeErrorHandling } from "../shared/utils/errorHandler";
+import WhatsAppButton from "../shared/components/ui/WhatsAppButton";
+const PerformanceMonitor = lazy(() => import("../shared/performance/PerformanceMonitor"));
+const PerformanceOptimizer = lazy(() => import("../shared/performance/PerformanceOptimizer"));
 
 // Enhanced QueryClient configuration for v5
 const queryClient = new QueryClient({

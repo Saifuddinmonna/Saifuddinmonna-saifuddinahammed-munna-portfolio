@@ -98,11 +98,11 @@ src/
 app  ──►  features  ──►  shared
 ```
 
-* **`shared/`** – generic, feature-agnostic code (UI primitives, editors, hooks, API client, theme, config, utils).
+- **`shared/`** – generic, feature-agnostic code (UI primitives, editors, hooks, API client, theme, config, utils).
   It must **never** import from `features/` or `app/`.
-* **`features/<name>/`** – one business feature. A feature may import from `shared/` and (when really needed)
+- **`features/<name>/`** – one business feature. A feature may import from `shared/` and (when really needed)
   from another feature's public files, but never from `app/`.
-* **`app/`** – composes everything: `App.js`, the router, and the page layouts (`MainLayout`, `Footer`).
+- **`app/`** – composes everything: `App.js`, the router, and the page layouts (`MainLayout`, `Footer`).
 
 Current cross-feature dependencies (checked automatically, no circular imports):
 `admin → auth, blog, testimonials` · `blog → auth` · `chat → auth` · `testimonials → auth` ·
@@ -122,6 +122,7 @@ features/<name>/
 ├── data/         # static data / json
 └── docs/         # feature notes (md)
 ```
+
 Only create the sub-folders you need.
 
 ## Import conventions
@@ -130,7 +131,7 @@ Only create the sub-folders you need.
 
 ```js
 // across features / from shared  → absolute (never breaks when a file moves inside its own feature)
-import { useAuth } from "features/auth/context/AuthContext";
+import { useAuth } from "/src/features/auth/context/AuthContext.js";
 import { useDataFetching } from "shared/hooks/useDataFetching";
 
 // inside the same feature        → relative
@@ -145,12 +146,12 @@ import BlogCard from "../components/BlogCard";
 
 ## Notes
 
-* `src/index.js` stays at the `src/` root (required by Create React App) together with `index.css`,
+- `src/index.js` stays at the `src/` root (required by Create React App) together with `index.css`,
   `reportWebVitals.js`, `serviceWorker*.js`, `setupTests.js`.
-* `legacy/` sub-folders hold duplicate files that used to share a name with another file.
-* Files marked **unused** in `MIGRATION_MAP.md` are not imported by the running app. They were kept
+- `legacy/` sub-folders hold duplicate files that used to share a name with another file.
+- Files marked **unused** in `MIGRATION_MAP.md` are not imported by the running app. They were kept
   (nothing was deleted) so you can review and remove them yourself.
-* `public/` is unchanged (apart from the added Bangla/English Google Fonts in `index.html`) because
+- `public/` is unchanged (apart from the added Bangla/English Google Fonts in `index.html`) because
   its files are referenced by URL strings (`/files/...`, `/pdf.worker.min.js`, …).
 
 ## Other project files

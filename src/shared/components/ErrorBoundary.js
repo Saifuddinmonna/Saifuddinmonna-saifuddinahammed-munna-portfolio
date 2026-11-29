@@ -1,4 +1,5 @@
 import React from "react";
+import { Helmet } from "react-helmet";
 import { useRouteError, isRouteErrorResponse, Link } from "react-router-dom";
 import { ErrorBoundary as ReactErrorBoundary } from "react-error-boundary";
 
@@ -136,6 +137,11 @@ export function ErrorFallback({ error }) {
 // Specific Error Page for 404 Not Found
 export function NotFoundError() {
   return (
+    <>
+    <Helmet>
+      <title>Page not found | Saifuddin Ahammed Munna</title>
+      <meta name="robots" content="noindex, nofollow" />
+    </Helmet>
     <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center p-4">
       <div className="max-w-md w-full bg-white dark:bg-gray-800 rounded-lg shadow-xl p-8 text-center">
         {/* 404 Icon */}
@@ -179,6 +185,7 @@ export function NotFoundError() {
         </div>
       </div>
     </div>
+    </>
   );
 }
 

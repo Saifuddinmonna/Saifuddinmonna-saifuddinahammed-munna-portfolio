@@ -308,6 +308,7 @@ const ResumeViewer = () => {
           content="Resume of Saifuddin Ahammed Munna - Full Stack (MERN + SQL) developer. View or download as PDF."
         />
       </Helmet>
+      <h1 className="sr-only">Resume of Saifuddin Ahammed Munna - Full Stack Developer</h1>
 
       {/* ---------- Sidebar ---------- */}
       <aside className="w-full md:w-80 space-y-5">
