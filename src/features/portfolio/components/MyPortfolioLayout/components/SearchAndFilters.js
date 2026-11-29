@@ -61,7 +61,7 @@ const StyleMenu = ({ currentStyle, setCurrentStyle, STYLE_OPTIONS }) => {
           onClick={toggle}
           aria-haspopup="menu"
           aria-expanded={open}
-          className={`inline-flex items-center rounded-lg px-4 py-2.5 text-base font-medium shadow-sm transition-[background-color,border-color,box-shadow] duration-200 ${UI.outline} ${UI.focus}`}
+          className={`inline-flex items-center rounded-lg px-4 py-2.5 text-base font-medium shadow-sm ${UI.soft} ${UI.focus}`}
         >
           <FaPalette className="mr-2 h-4 w-4" />
           <span>Style: {currentStyle}</span>
@@ -108,10 +108,10 @@ const ViewButton = ({ active, onClick, label, rounded, children }) => (
     onClick={onClick}
     aria-label={label}
     aria-pressed={active}
-    className={`border px-4 py-2.5 transition-colors duration-200 focus:z-10 ${UI.focus} ${rounded} ${
+    className={`px-4 py-2.5 focus:z-10 ${UI.focus} ${rounded} ${
       active
-        ? `${UI.filled} border-transparent`
-        : "border-[var(--border-color)] bg-[var(--background-paper)] text-[var(--text-primary)] hover:bg-[var(--background-elevated)]"
+        ? `${UI.filled} border border-transparent transition-all duration-300`
+        : UI.soft
     }`}
   >
     {children}

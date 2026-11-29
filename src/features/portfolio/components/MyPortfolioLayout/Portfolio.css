@@ -17,7 +17,7 @@
 }
 
 .work-page .work-card-in {
-  animation: workCardIn 0.35s ease-out both;
+  animation: workCardIn 0.35s ease-out backwards;
 }
 
 /* Picture change: the new picture fades in over the previous one (crossfade) */
@@ -31,7 +31,7 @@
 }
 
 .work-page .work-fade {
-  animation: workFade 0.35s ease-out both;
+  animation: workFade 0.35s ease-out backwards;
 }
 
 /* Thin, theme-aware scrollbar for the mobile category chips */

@@ -152,22 +152,25 @@ const PortfolioCard = ({ project, cardIndex = 0, viewMode, styleClasses, VIEW_MO
       ? project.overview.split(/\r?\n|\. /).filter(Boolean)
       : [];
 
-  const linkBase = `inline-flex items-center gap-2 rounded-lg px-4 py-2.5 font-semibold shadow-sm transition-[transform,background-color,box-shadow,border-color] duration-200 hover:-translate-y-0.5 active:scale-95 ${sizes.btn} ${UI.focus}`;
+  const linkBase = `inline-flex items-center gap-2 rounded-lg px-4 py-2.5 font-semibold no-underline shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:no-underline hover:shadow-md active:scale-95 ${sizes.btn} ${UI.focus}`;
   const chipBase = `rounded-full px-3 py-1 font-semibold ${sizes.chip} ${styleClasses.tag || ""}`;
   const arrow = `absolute top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/55 p-2.5 text-white opacity-0 transition-[opacity,background-color] duration-200 hover:bg-black/80 focus-visible:opacity-100 group-hover/img:opacity-100 [@media(hover:none)]:opacity-100 ${UI.focus}`;
 
   return (
     <article
-      className={`work-card-in group flex flex-col overflow-hidden rounded-2xl transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-1 ${styleClasses.card} ${
+      className={`work-card-in group relative isolate flex flex-col overflow-hidden rounded-2xl ${styleClasses.card} ${
         isList ? "md:flex-row md:items-stretch" : ""
       }`}
       style={{ animationDelay: `${Math.min(cardIndex, 8) * 45}ms` }}
       onMouseEnter={handleEnter}
       onMouseLeave={handleLeave}
     >
+      {/* hover wash, same idea as the category rows */}
+      <span aria-hidden="true" className={UI.hoverTint} />
+
       {/* ---------- Image(s) ---------- */}
       {isList ? (
-        <div className="flex flex-wrap content-start gap-2 p-3 md:w-1/3 lg:w-1/4">
+        <div className="relative z-[1] flex flex-wrap content-start gap-2 p-3 md:w-1/3 lg:w-1/4">
           {images.map((img, i) => (
             <PhotoView key={img.key} src={img.src}>
               <img
@@ -183,7 +186,7 @@ const PortfolioCard = ({ project, cardIndex = 0, viewMode, styleClasses, VIEW_MO
         </div>
       ) : (
         <div
-          className="group/img relative aspect-video touch-pan-y overflow-hidden bg-[var(--background-elevated)]"
+          className="group/img relative z-[1] aspect-video touch-pan-y overflow-hidden bg-[var(--background-elevated)]"
           onPointerDown={e => {
             startX.current = e.clientX;
           }}
@@ -281,11 +284,11 @@ const PortfolioCard = ({ project, cardIndex = 0, viewMode, styleClasses, VIEW_MO
       )}
 
       {/* ---------- Details ---------- */}
-      <div className={`flex flex-1 flex-col ${sizes.pad}`}>
+      <div className={`relative z-[1] flex flex-1 flex-col ${sizes.pad}`}>
         <h3 className="mb-2">
           <Link
             to={projectLink}
-            className={`font-bold leading-snug transition-colors duration-200 ${sizes.title} ${styleClasses.title} ${styleClasses.titleHover || ""}`}
+            className={`font-bold leading-snug no-underline transition-colors duration-200 hover:no-underline ${sizes.title} ${styleClasses.title} ${styleClasses.titleHover || ""}`}
           >
             {project.name}
           </Link>
@@ -320,22 +323,22 @@ const PortfolioCard = ({ project, cardIndex = 0, viewMode, styleClasses, VIEW_MO
             <FaEye /> <span>View Details</span>
           </Link>
           {project.liveWebsite && (
-            <a href={project.liveWebsite} target="_blank" rel="noreferrer" className={`${linkBase} ${UI.outline}`}>
+            <a href={project.liveWebsite} target="_blank" rel="noreferrer" className={`${linkBase} ${styleClasses.secondary}`}>
               <FaExternalLinkAlt /> <span>Live</span>
             </a>
           )}
           {project.liveWebsiteRepo && (
-            <a href={project.liveWebsiteRepo} target="_blank" rel="noreferrer" className={`${linkBase} ${UI.outline}`}>
+            <a href={project.liveWebsiteRepo} target="_blank" rel="noreferrer" className={`${linkBase} ${styleClasses.secondary}`}>
               <FaGithub /> <span>Code</span>
             </a>
           )}
           {project.liveServersite && (
-            <a href={project.liveServersite} target="_blank" rel="noreferrer" className={`${linkBase} ${UI.outline}`}>
+            <a href={project.liveServersite} target="_blank" rel="noreferrer" className={`${linkBase} ${styleClasses.secondary}`}>
               <FaServer /> <span>Server</span>
             </a>
           )}
           {project.liveServersiteRepo && (
-            <a href={project.liveServersiteRepo} target="_blank" rel="noreferrer" className={`${linkBase} ${UI.outline}`}>
+            <a href={project.liveServersiteRepo} target="_blank" rel="noreferrer" className={`${linkBase} ${styleClasses.secondary}`}>
               <FaGithub /> <span>Server Code</span>
             </a>
           )}

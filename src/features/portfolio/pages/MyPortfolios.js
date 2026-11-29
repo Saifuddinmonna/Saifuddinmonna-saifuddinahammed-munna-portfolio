@@ -115,7 +115,7 @@ const MyPortfolios = () => {
                 viewport={{ once: true, amount: 0.5 }}
                 transition={{ duration: 0.5, delay: 0.2 }}
               >
-                <Link to="/PortfolioLayout">
+                <Link to="/MyWork">
                   {" "}
                   {/* Updated to link to PortfolioLayout */}
                   <motion.button

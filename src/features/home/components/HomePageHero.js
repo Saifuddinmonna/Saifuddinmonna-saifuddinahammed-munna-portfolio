@@ -86,13 +86,13 @@ const HomePageHero = () => {
               <div className="flex flex-wrap gap-4 justify-center mt-4">
                 <Link
                   to="/MyWork"
-                  className="px-6 py-3 bg-white text-blue-600 font-semibold rounded-lg shadow-lg hover:bg-blue-50 transition"
+                  className="px-6 py-3 bg-white text-blue-700 font-semibold rounded-lg shadow-lg no-underline hover:bg-blue-50 hover:text-blue-800 hover:no-underline transition"
                 >
                   View Projects
                 </Link>
                 <Link
                   to="/contact"
-                  className="px-6 py-3 border-2 border-white text-white font-semibold rounded-lg hover:bg-white/10 transition"
+                  className="px-6 py-3 border-2 border-white text-white font-semibold rounded-lg no-underline hover:bg-white/10 hover:text-white hover:no-underline transition"
                 >
                   Contact Me
                 </Link>

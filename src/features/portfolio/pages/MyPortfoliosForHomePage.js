@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
+import { UI } from "features/portfolio/components/MyPortfolioLayout/utils";
 import { FaExternalLinkAlt, FaGithub } from "react-icons/fa";
 import { getAllPortfolioProjects } from "shared/services/apiService";
 
@@ -156,7 +157,7 @@ const MyPortfolios = () => {
               return (
                 <motion.div
                   key={project._id || project.name || index}
-                  className="group relative bg-[var(--background-paper)] rounded-xl shadow-[var(--shadow-lg)] overflow-hidden border border-[var(--border-color)] transition-shadow duration-300"
+                  className={`group relative isolate overflow-hidden rounded-xl bg-[var(--background-paper)] ${UI.edge} ${UI.edgeHover}`}
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true, amount: 0.1 }}
@@ -192,7 +193,7 @@ const MyPortfolios = () => {
                           href={project.liveWebsite}
                           target="_blank"
                           rel="noreferrer"
-                          className="flex items-center gap-2 px-4 py-2 text-sm md:text-base bg-gradient-to-r from-[var(--primary-main)] to-[var(--secondary-main)] text-white rounded-lg hover:opacity-90 hover:-translate-y-0.5 transition"
+                          className={`flex items-center gap-2 px-4 py-2 text-sm md:text-base rounded-lg font-semibold ${UI.filledGradient} transition-all duration-300 hover:-translate-y-0.5`}
                         >
                           <FaExternalLinkAlt className="text-sm md:text-base" />
                           <span>Live</span>
@@ -203,7 +204,7 @@ const MyPortfolios = () => {
                           href={project.liveWebsiteRepo}
                           target="_blank"
                           rel="noreferrer"
-                          className="flex items-center gap-2 px-4 py-2 text-sm md:text-base bg-[var(--background-elevated)] text-[var(--text-primary)] rounded-lg border border-[var(--border-color)] hover:-translate-y-0.5 transition"
+                          className={`flex items-center gap-2 px-4 py-2 text-sm md:text-base font-semibold rounded-lg hover:-translate-y-0.5 ${UI.soft}`}
                         >
                           <FaGithub className="text-sm md:text-base" />
                           <span>Code</span>
@@ -223,8 +224,8 @@ const MyPortfolios = () => {
 
         <div className="text-center mt-8 md:mt-12">
           <Link
-            to="/portfolio"
-            className="inline-block px-8 py-3 md:px-10 md:py-4 text-base md:text-lg text-[var(--primary-main)] dark:text-[var(--primary-light)] font-bold rounded-lg border border-[var(--primary-main)] dark:border-[var(--primary-light)] hover:bg-[var(--primary-main)]/10 transition-colors duration-300"
+            to="/MyWork"
+            className={`inline-block px-8 py-3 md:px-10 md:py-4 text-base md:text-lg font-bold rounded-lg ${UI.soft}`}
           >
             View All Projects
           </Link>

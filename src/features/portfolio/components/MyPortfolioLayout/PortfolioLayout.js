@@ -35,7 +35,7 @@ const getPageItems = (current, total) => {
 };
 
 const pageBtn =
-  "min-w-[2.75rem] rounded-lg border px-3 py-2 text-base font-semibold transition-[transform,background-color,border-color] duration-200 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0";
+  "min-w-[2.75rem] rounded-lg px-3 py-2 text-base font-semibold transition-all duration-300 hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0";
 
 const PortfolioLayout = () => {
   const [searchQuery, setSearchQuery] = useState("");
@@ -195,7 +195,7 @@ const PortfolioLayout = () => {
                       type="button"
                       onClick={() => goToPage(Math.max(1, safePage - 1))}
                       disabled={safePage === 1}
-                      className={`${pageBtn} ${UI.outline} ${UI.focus}`}
+                      className={`${pageBtn} ${UI.soft} ${UI.focus}`}
                     >
                       Prev
                     </button>
@@ -211,7 +211,7 @@ const PortfolioLayout = () => {
                           onClick={() => goToPage(item)}
                           aria-current={item === safePage ? "page" : undefined}
                           className={`${pageBtn} ${UI.focus} ${
-                            item === safePage ? `${UI.filledGradient} border-transparent shadow-md` : UI.outline
+                            item === safePage ? `${UI.filledGradient} border border-transparent shadow-md` : UI.soft
                           }`}
                         >
                           {item}
@@ -222,7 +222,7 @@ const PortfolioLayout = () => {
                       type="button"
                       onClick={() => goToPage(Math.min(totalPages, safePage + 1))}
                       disabled={safePage === totalPages}
-                      className={`${pageBtn} ${UI.outline} ${UI.focus}`}
+                      className={`${pageBtn} ${UI.soft} ${UI.focus}`}
                     >
                       Next
                     </button>

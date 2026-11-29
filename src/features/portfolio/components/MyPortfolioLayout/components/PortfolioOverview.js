@@ -12,7 +12,7 @@ const PortfolioOverview = ({ overview, showMore, setShowMore }) => (
       <button
         type="button"
         onClick={() => setShowMore(!showMore)}
-        className="mt-2 text-base font-semibold text-blue-700 underline-offset-4 transition-colors duration-200 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-main)] dark:text-[var(--primary-light)]"
+        className="mt-2 rounded text-base font-semibold text-blue-700 no-underline transition-colors duration-200 hover:text-cyan-800 hover:no-underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary-main)] dark:text-[var(--primary-light)] dark:hover:text-[var(--secondary-light)]"
       >
         {showMore ? "Show Less" : "Show More"}
       </button>

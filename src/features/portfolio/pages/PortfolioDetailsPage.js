@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from "react";
-import { useParams, Link, useNavigate } from "react-router-dom";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { PhotoProvider, PhotoView } from "react-photo-view";
+import { Helmet } from "react-helmet";
+import { PhotoSlider } from "react-photo-view";
 import "react-photo-view/dist/react-photo-view.css";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -23,541 +24,490 @@ import {
   FaChevronUp,
   FaChevronLeft,
   FaChevronRight,
+  FaCheckCircle,
+  FaExpand,
 } from "react-icons/fa";
-import { getProjectWork } from "shared/services/apiService";
-import LoadingSkeleton from "../components/MyPortfolioLayout/components/LoadingSkeleton";
+import { usePortfolioProject } from "features/portfolio/hooks/usePortfolioProjects";
+import { getProjectImages, normalizeTech } from "features/portfolio/utils/portfolioUtils";
+import { UI } from "features/portfolio/components/MyPortfolioLayout/utils";
 
+// ---------- helpers ----------
+const formatDate = value => {
+  const t = Date.parse(value);
+  if (Number.isNaN(t)) return null;
+  return new Date(t).toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
+};
+
+// Same look for every text block written with the Tailwind typography plugin (light + dark)
+const PROSE =
+  "prose prose-lg max-w-none dark:prose-invert " +
+  "prose-headings:font-bold prose-headings:text-[var(--text-primary)] " +
+  "prose-p:text-[var(--text-secondary)] prose-li:text-[var(--text-secondary)] " +
+  "prose-strong:text-[var(--text-primary)] prose-a:text-blue-700 dark:prose-a:text-[var(--primary-light)] " +
+  "prose-code:text-[var(--text-primary)] prose-pre:bg-slate-900 prose-pre:text-slate-100 " +
+  "prose-img:rounded-xl prose-hr:border-[var(--border-color)]";
+
+const actionBase = `flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-base font-semibold no-underline shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:no-underline hover:shadow-md active:translate-y-0 ${UI.focus}`;
+
+// Every block of the page uses this card, so borders and shadows are the same everywhere
+const SectionCard = ({ icon, title, action, delay = 0, children }) => (
+  <motion.section
+    initial={{ opacity: 0, y: 14 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.35, delay }}
+    className={`rounded-2xl bg-[var(--background-paper)] p-5 md:p-7 ${UI.edge} ${UI.edgeHover}`}
+  >
+    <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-color)] pb-4">
+      <h2 className="flex items-center gap-3 text-xl font-bold md:text-2xl">
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-blue-700 to-cyan-700 text-white shadow dark:from-[var(--primary-main)] dark:to-[var(--secondary-main)] dark:text-slate-900">
+          {icon}
+        </span>
+        {title}
+      </h2>
+      {action}
+    </div>
+    {children}
+  </motion.section>
+);
+
+const SideCard = ({ title, icon, delay = 0, children }) => (
+  <motion.div
+    initial={{ opacity: 0, y: 14 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ duration: 0.35, delay }}
+    className={`rounded-2xl bg-[var(--background-paper)] p-5 md:p-6 ${UI.edge} ${UI.edgeHover}`}
+  >
+    <h3 className="mb-4 flex items-center gap-2 border-b border-[var(--border-color)] pb-3 text-lg font-bold md:text-xl">
+      {icon && <span className="text-blue-700 dark:text-[var(--primary-main)]">{icon}</span>}
+      {title}
+    </h3>
+    {children}
+  </motion.div>
+);
+
+const BlockSkeleton = ({ lines = 4 }) => (
+  <div className="animate-pulse space-y-3" aria-hidden="true">
+    {Array.from({ length: lines }, (_, i) => (
+      <div key={i} className="h-4 rounded bg-[var(--background-elevated)]" style={{ width: `${95 - i * 12}%` }} />
+    ))}
+  </div>
+);
+
+// ---------- gallery ----------
+const ProjectGallery = ({ project }) => {
+  const images = useMemo(() => getProjectImages(project), [project]);
+  const [pos, setPos] = useState({ cur: 0, prev: 0 });
+  const [open, setOpen] = useState(false);
+  const [broken, setBroken] = useState({});
+  const thumbRefs = useRef([]);
+
+  const go = useCallback(
+    n => setPos(p => ({ cur: (n + images.length) % images.length, prev: p.cur })),
+    [images.length]
+  );
+  const step = d => go(pos.cur + d);
+
+  // keep the active thumbnail in view (inside the strip only)
+  useEffect(() => {
+    thumbRefs.current[pos.cur]?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
+  }, [pos.cur]);
+
+  // preload neighbours so the change is instant
+  useEffect(() => {
+    if (images.length < 2) return;
+    [1, -1].forEach(d => {
+      const img = new Image();
+      img.src = images[(pos.cur + d + images.length) % images.length].src;
+    });
+  }, [images, pos.cur]);
+
+  if (images.length === 0) return null;
+  const current = images[pos.cur];
+  const under = images[pos.prev];
+  const show = img => (broken[img.src] ? img.thumb : img.src);
+
+  const arrow = `absolute top-1/2 z-10 -translate-y-1/2 rounded-full bg-black/55 p-3 text-white transition-colors duration-200 hover:bg-black/80 ${UI.focus}`;
+
+  return (
+    <SectionCard icon={<FaEye />} title={`Project Screenshots (${images.length})`}>
+      <div
+        className="group relative aspect-video overflow-hidden rounded-xl border border-slate-300 bg-[var(--background-elevated)] shadow-inner dark:border-slate-600"
+        tabIndex={0}
+        role="group"
+        aria-label="Project screenshots. Use the left and right arrow keys to change the picture."
+        onKeyDown={e => {
+          if (e.key === "ArrowLeft") step(-1);
+          if (e.key === "ArrowRight") step(1);
+        }}
+      >
+        {under && under.key !== current.key && (
+          <img
+            src={show(under)}
+            alt=""
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          />
+        )}
+        <motion.img
+          key={current.key}
+          src={show(current)}
+          alt={`${project.name} screenshot ${pos.cur + 1}`}
+          onError={() => setBroken(b => ({ ...b, [current.src]: true }))}
+          onClick={() => setOpen(true)}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.3 }}
+          className="absolute inset-0 h-full w-full cursor-zoom-in object-cover"
+        />
+
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          aria-label="Open full screen"
+          className={`absolute right-3 top-3 z-10 rounded-full bg-black/55 p-2.5 text-white transition-colors duration-200 hover:bg-black/80 ${UI.focus}`}
+        >
+          <FaExpand className="h-4 w-4" />
+        </button>
+
+        {images.length > 1 && (
+          <>
+            <button type="button" aria-label="Previous screenshot" onClick={() => step(-1)} className={`${arrow} left-3`}>
+              <FaChevronLeft className="h-5 w-5" />
+            </button>
+            <button type="button" aria-label="Next screenshot" onClick={() => step(1)} className={`${arrow} right-3`}>
+              <FaChevronRight className="h-5 w-5" />
+            </button>
+            <div className="absolute bottom-3 right-3 rounded-full bg-black/70 px-3 py-1 text-sm font-semibold text-white">
+              {pos.cur + 1} / {images.length}
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Thumbnails */}
+      {images.length > 1 && (
+        <div className="mt-4 flex gap-3 overflow-x-auto pb-2" role="tablist" aria-label="Screenshot thumbnails">
+          {images.map((img, i) => (
+            <button
+              key={img.key}
+              ref={el => (thumbRefs.current[i] = el)}
+              type="button"
+              role="tab"
+              aria-selected={i === pos.cur}
+              aria-label={`Show screenshot ${i + 1}`}
+              onClick={() => go(i)}
+              className={`h-16 w-24 shrink-0 overflow-hidden rounded-lg border-2 transition-[opacity,transform,border-color] duration-200 md:h-20 md:w-32 ${UI.focus} ${
+                i === pos.cur
+                  ? "border-blue-700 opacity-100 dark:border-[var(--primary-main)]"
+                  : "border-transparent opacity-70 hover:-translate-y-0.5 hover:opacity-100"
+              }`}
+            >
+              <img
+                src={img.thumb}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                className="h-full w-full object-cover"
+              />
+            </button>
+          ))}
+        </div>
+      )}
+
+      <PhotoSlider
+        images={images.map(img => ({ src: img.src, key: img.key }))}
+        visible={open}
+        onClose={() => setOpen(false)}
+        index={pos.cur}
+        onIndexChange={go}
+        maskOpacity={0.9}
+      />
+    </SectionCard>
+  );
+};
+
+// ---------- page ----------
 const PortfolioDetailsPage = () => {
   const { projectId } = useParams();
-  const [project, setProject] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const { data: project, isLoading, isError, error, isPlaceholderData, refetch } = usePortfolioProject(projectId);
   const [showAllMdDocs, setShowAllMdDocs] = useState(false);
   const [expandedMdDocs, setExpandedMdDocs] = useState({});
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
 
-  console.log("🎯 PortfolioDetailsPage - projectId from params:", projectId);
+  const technologies = useMemo(() => normalizeTech(project?.technology), [project?.technology]);
 
-  useEffect(() => {
-    const fetchProjectDetails = async () => {
-      if (!projectId) {
-        setError("No project ID provided");
-        setIsLoading(false);
-        return;
-      }
-
-      setIsLoading(true);
-      setError(null);
-
-      try {
-        console.log("🔍 Fetching project details for ID:", projectId);
-        const response = await getProjectWork(projectId);
-
-        if (response && response.data) {
-          setProject(response.data);
-          console.log("✅ Project details loaded successfully:", response.data);
-        } else {
-          console.error("❌ Invalid response structure:", response);
-          setError("Invalid project data received");
-        }
-      } catch (error) {
-        console.error("❌ Error fetching project details:", error);
-
-        if (error.response?.status === 404) {
-          setError("Project not found");
-        } else if (error.response?.status === 401) {
-          setError("Authentication required");
-        } else if (error.message) {
-          setError(`Failed to load project: ${error.message}`);
-        } else {
-          setError("Failed to load project details");
-        }
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchProjectDetails();
-  }, [projectId]);
-
-  // Auto-rotate images every 3000ms if there are multiple images
-  useEffect(() => {
-    if (!project?.images || project.images.length <= 1) return;
-
-    const interval = setInterval(() => {
-      setCurrentImageIndex(prev => (prev + 1) % project.images.length);
-    }, 3000);
-
-    return () => clearInterval(interval);
-  }, [project?.images]);
-
+  // ----- loading -----
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[var(--background-default)] pt-20">
-        <div className="container mx-auto px-4 py-8">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-[var(--primary-main)] mx-auto mb-4"></div>
-            <h2 className="text-xl font-semibold text-[var(--text-primary)] mb-2">
-              Loading Project Details
-            </h2>
-            <p className="text-[var(--text-secondary)]">
-              Please wait while we fetch the project information...
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error || !project) {
-    return (
-      <div className="min-h-screen bg-[var(--background-default)] pt-20">
-        <div className="container mx-auto px-4 py-8">
-          <div className="text-center max-w-md mx-auto">
-            <div className="bg-[var(--background-paper)] rounded-xl p-8 shadow-lg">
-              <div className="text-6xl mb-4">😕</div>
-              <h1 className="text-2xl font-bold text-[var(--text-primary)] mb-4">
-                {error || "Project not found"}
-              </h1>
-              <p className="text-[var(--text-secondary)] mb-6">
-                {error === "Project not found"
-                  ? "The project you're looking for doesn't exist or has been removed."
-                  : "We encountered an issue while loading the project details."}
-              </p>
-              <div className="space-y-3">
-                <Link
-                  to="/mywork"
-                  className="inline-flex items-center px-6 py-3 bg-[var(--primary-main)] text-white rounded-lg hover:bg-[var(--primary-dark)] transition-colors"
-                >
-                  <FaArrowLeft className="mr-2" />
-                  Back to Portfolio
-                </Link>
-                <button
-                  onClick={() => window.location.reload()}
-                  className="block w-full mt-3 px-6 py-3 bg-[var(--background-elevated)] text-[var(--text-primary)] rounded-lg hover:bg-[var(--background-paper)] transition-colors border border-[var(--border-color)]"
-                >
-                  Try Again
-                </button>
-              </div>
+      <div className="min-h-screen bg-[var(--background-default)]" aria-busy="true">
+        <div className="h-48 animate-pulse bg-gradient-to-r from-blue-700 to-cyan-700 dark:from-slate-800 dark:to-slate-700" />
+        <div className="container mx-auto grid gap-8 px-4 py-8 lg:grid-cols-3">
+          <div className="space-y-8 lg:col-span-2">
+            <div className="aspect-video animate-pulse rounded-2xl bg-[var(--background-elevated)]" />
+            <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--background-paper)] p-7">
+              <BlockSkeleton lines={5} />
             </div>
           </div>
+          <div className="space-y-6">
+            <div className="h-56 animate-pulse rounded-2xl bg-[var(--background-elevated)]" />
+            <div className="h-40 animate-pulse rounded-2xl bg-[var(--background-elevated)]" />
+          </div>
         </div>
       </div>
     );
   }
 
-  // Parse documentation if it's HTML
-  const parseDocumentation = doc => {
-    if (typeof doc === "string" && doc.includes("<ul>")) {
-      return { __html: doc };
-    }
-    return null;
-  };
+  // ----- error -----
+  if (isError || !project) {
+    const notFound = error?.response?.status === 404;
+    return (
+      <div className="min-h-screen bg-[var(--background-default)] px-4 py-16">
+        <div className="mx-auto max-w-md rounded-2xl border border-[var(--border-color)] bg-[var(--background-paper)] p-8 text-center shadow-lg">
+          <div className="mb-4 text-6xl">😕</div>
+          <h1 className="mb-3 text-2xl font-bold text-[var(--text-primary)]">
+            {notFound || !project ? "Project not found" : "Could not load the project"}
+          </h1>
+          <p className="mb-6 text-base text-[var(--text-secondary)]">
+            {notFound
+              ? "The project you're looking for doesn't exist or has been removed."
+              : "We ran into a problem while loading the project details."}
+          </p>
+          <div className="space-y-3">
+            <Link to="/MyWork" className={`${actionBase} ${UI.filledGradient}`}>
+              <FaArrowLeft /> Back to My Work
+            </Link>
+            <button type="button" onClick={() => refetch()} className={`${actionBase} ${UI.soft}`}>
+              Try again
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
-  const documentationHtml = parseDocumentation(project.documentation);
-
-  const handleCardPrev = () => {
-    setCurrentImageIndex(prev => (prev - 1 + project.images.length) % project.images.length);
-  };
-
-  const handleCardNext = () => {
-    setCurrentImageIndex(prev => (prev + 1) % project.images.length);
-  };
+  const created = formatDate(project.createdAt);
+  const updated = formatDate(project.updatedAt);
+  const overviewItems = Array.isArray(project.overview)
+    ? project.overview.map(i => String(i).replace(/^❖\s*/, "")).filter(Boolean)
+    : [];
+  const documentationHtml =
+    typeof project.documentation === "string" && project.documentation.includes("<ul>")
+      ? { __html: project.documentation }
+      : null;
+  const mdDocs = Array.isArray(project.mdDocumentation) ? project.mdDocumentation : [];
 
   return (
     <div className="min-h-screen bg-[var(--background-default)] text-[var(--text-primary)]">
-      {/* Header */}
-      <div className="bg-gradient-to-r from-[var(--primary-main)] to-[var(--secondary-main)] text-white py-8">
-        <div className="container mx-auto px-4">
-          <div className="flex items-center justify-between">
-            <div>
-              <Link
-                to="/mywork"
-                className="inline-flex items-center text-white/80 hover:text-white transition-colors mb-4"
-              >
-                <FaArrowLeft className="mr-2" />
-                Back to Portfolio
-              </Link>
-              <h1 className="text-4xl font-bold mb-2">{project.name}</h1>
-              <p className="text-xl opacity-90">{project.category}</p>
-            </div>
-            <div className="text-right">
-              <div className="flex items-center text-sm opacity-80">
-                <FaCalendarAlt className="mr-1" />
-                Last Uploaded Date: {new Date(project.createdAt).toLocaleDateString()}
-              </div>
-            </div>
+      <Helmet>
+        <title>{project.name} | My Work</title>
+        <meta name="description" content={overviewItems[0] || `${project.name} - project details`} />
+      </Helmet>
+
+      {/* ---------- Header ---------- */}
+      <header className="relative overflow-hidden bg-gradient-to-r from-blue-800 via-blue-700 to-cyan-700 text-white dark:from-slate-900 dark:via-blue-950 dark:to-cyan-950">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-white/10 blur-3xl" />
+        <div className="container relative mx-auto px-4 py-8 md:py-10">
+          <Link
+            to="/MyWork"
+            className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/15 px-4 py-2 text-sm font-semibold text-white no-underline transition-colors duration-200 hover:bg-white/25 hover:text-white hover:no-underline md:text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            <FaArrowLeft /> Back to My Work
+          </Link>
+          <h1 className="text-3xl font-extrabold leading-tight tracking-tight md:text-5xl">{project.name}</h1>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            {project.category && (
+              <span className="rounded-full border border-white/30 bg-white/15 px-4 py-1.5 text-sm font-semibold uppercase tracking-wide md:text-base">
+                {project.category}
+              </span>
+            )}
+            {created && (
+              <span className="inline-flex items-center gap-2 text-sm text-white/90 md:text-base">
+                <FaCalendarAlt /> {created}
+              </span>
+            )}
           </div>
         </div>
-      </div>
+      </header>
 
-      <div className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-8">
-            {/* Project Images */}
-            {project.images && project.images.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="bg-[var(--background-paper)] rounded-xl p-6 shadow-lg"
-              >
-                <h2 className="text-2xl font-semibold mb-4 flex items-center">
-                  <FaEye className="mr-2 text-[var(--primary-main)]" />
-                  Project Screenshots ({project.images.length})
-                </h2>
+      <div className="container mx-auto px-4 py-8 md:py-10">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
+          {/* ---------- Main ---------- */}
+          <div className="min-w-0 space-y-8 lg:col-span-2">
+            <ProjectGallery project={project} />
 
-                {/* Main Image Carousel */}
-                <div className="relative mb-4">
-                  <div className="relative w-full h-96 rounded-lg overflow-hidden">
-                    <PhotoProvider>
-                      {/* Main Image */}
-                      <PhotoView index={currentImageIndex}>
-                        <motion.img
-                          key={currentImageIndex}
-                          src={
-                            project.images[currentImageIndex].thumbnailUrl ||
-                            project.images[currentImageIndex].fullImageUrl
-                          }
-                          alt={`${project.name} screenshot ${currentImageIndex + 1}`}
-                          className="w-full h-full object-cover cursor-pointer group"
-                          initial={{ opacity: 0, x: 120, scale: 0.95 }}
-                          animate={{ opacity: 1, x: 0, scale: 1 }}
-                          exit={{ opacity: 0, x: -120, scale: 1.05 }}
-                          transition={{
-                            duration: 3.6,
-                            ease: "easeInOut",
-                            type: "spring",
-                            stiffness: 50,
-                            damping: 25,
-                          }}
-                          whileHover={{
-                            scale: 1.02,
-                            transition: { duration: 0.5 },
-                          }}
-                        />
-                      </PhotoView>
-
-                      {/* Click to enlarge indicator */}
-                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-all duration-300 flex items-center justify-center pointer-events-none">
-                        <div className="opacity-0 group-hover:opacity-100 transition-opacity duration-300 bg-white/90 text-black px-3 py-1 rounded-full text-sm font-medium">
-                          Click to enlarge
-                        </div>
-                      </div>
-
-                      {/* Navigation Arrows */}
-                      {project.images.length > 1 && (
-                        <>
-                          <button
-                            onClick={handleCardPrev}
-                            className="absolute left-4 top-1/2 transform -translate-y-1/2 bg-black/50 text-white p-3 rounded-full hover:bg-black/70 transition-colors duration-200 z-10"
-                          >
-                            <FaChevronLeft className="w-5 h-5" />
-                          </button>
-                          <button
-                            onClick={handleCardNext}
-                            className="absolute right-4 top-1/2 transform -translate-y-1/2 bg-black/50 text-white p-3 rounded-full hover:bg-black/70 transition-colors duration-200 z-10"
-                          >
-                            <FaChevronRight className="w-5 h-5" />
-                          </button>
-                        </>
-                      )}
-
-                      {/* Image Counter */}
-                      {project.images.length > 1 && (
-                        <div className="absolute bottom-4 right-4 bg-black/70 text-white px-3 py-1 rounded-full text-sm">
-                          {currentImageIndex + 1} / {project.images.length}
-                        </div>
-                      )}
-                    </PhotoProvider>
-                  </div>
-                </div>
-
-                {/* Thumbnail Grid */}
-                {project.images.length > 1 && (
-                  <div className="grid grid-cols-4 md:grid-cols-6 gap-2">
-                    <PhotoProvider>
-                      {project.images.map((image, index) => (
-                        <PhotoView key={image._id || index} index={index}>
-                          <motion.img
-                            src={image.thumbnailUrl || image.fullImageUrl}
-                            alt={`${project.name} thumbnail ${index + 1}`}
-                            className={`w-full h-16 object-cover rounded cursor-pointer ${
-                              index === currentImageIndex ? "ring-2 ring-[var(--primary-main)]" : ""
-                            }`}
-                            initial={{ opacity: 0, x: 30, y: 10, scale: 0.9 }}
-                            animate={{
-                              opacity: 1,
-                              x: 0,
-                              y: 0,
-                              scale: index === currentImageIndex ? 1.05 : 1,
-                            }}
-                            transition={{
-                              duration: 2.0,
-                              delay: index * 0.15,
-                              ease: "easeOut",
-                              type: "spring",
-                              stiffness: 80,
-                              damping: 18,
-                            }}
-                            onClick={() => setCurrentImageIndex(index)}
-                            whileHover={{
-                              scale: 1.1,
-                              x: -5,
-                              transition: { duration: 0.3 },
-                            }}
-                          />
-                        </PhotoView>
-                      ))}
-                    </PhotoProvider>
-                  </div>
-                )}
-              </motion.div>
-            )}
-
-            {/* Project Overview */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              className="bg-[var(--background-paper)] rounded-xl p-6 shadow-lg"
-            >
-              <h2 className="text-2xl font-semibold mb-4 flex items-center">
-                <FaRocket className="mr-2 text-[var(--primary-main)]" />
-                Project Overview
-              </h2>
-              <p className="text-[var(--text-secondary)] leading-relaxed text-lg">
-                {project.overview}
-              </p>
-            </motion.div>
-
-            {/* Documentation */}
-            {project.documentation && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-                className="bg-[var(--background-paper)] rounded-xl p-6 shadow-lg"
-              >
-                <h2 className="text-2xl font-semibold mb-4 flex items-center">
-                  <FaTools className="mr-2 text-[var(--primary-main)]" />
-                  Features & Documentation
-                </h2>
-                {documentationHtml ? (
-                  <div
-                    className="prose prose-lg max-w-none text-[var(--text-secondary)]"
-                    dangerouslySetInnerHTML={documentationHtml}
-                  />
-                ) : (
-                  <p className="text-[var(--text-secondary)] leading-relaxed">
-                    {project.documentation}
-                  </p>
-                )}
-              </motion.div>
-            )}
-
-            {/* Markdown Documentation */}
-            {project.mdDocumentation && project.mdDocumentation.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 }}
-                className="bg-[var(--background-paper)] rounded-xl p-6 shadow-lg"
-              >
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-2xl font-semibold flex items-center">
-                    <FaFileAlt className="mr-2 text-[var(--primary-main)]" />
-                    Markdown Documentation ({project.mdDocumentation.length})
-                  </h2>
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => setShowAllMdDocs(!showAllMdDocs)}
-                      className="flex items-center gap-2 px-3 py-1 text-sm bg-[var(--primary-main)] text-white rounded-lg hover:bg-[var(--primary-dark)] transition-colors"
-                    >
-                      {showAllMdDocs ? <FaEyeSlash /> : <FaEye />}
-                      {showAllMdDocs ? "Hide All" : "Show All"}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="space-y-4">
-                  {project.mdDocumentation.map((doc, index) => (
-                    <div
-                      key={doc._id || index}
-                      className="border border-[var(--border-color)] rounded-lg overflow-hidden"
-                    >
-                      <div className="flex items-center justify-between p-4 bg-[var(--background-elevated)]">
-                        <div className="flex items-center gap-2">
-                          <FaFileAlt className="text-[var(--primary-main)]" />
-                          <span className="font-medium text-[var(--text-primary)]">
-                            {doc.title || `Document ${index + 1}`}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() =>
-                              setExpandedMdDocs(prev => ({
-                                ...prev,
-                                [index]: !prev[index],
-                              }))
-                            }
-                            className="flex items-center gap-1 px-2 py-1 text-sm bg-[var(--background-paper)] text-[var(--text-primary)] rounded hover:bg-[var(--background-default)] transition-colors"
-                          >
-                            {expandedMdDocs[index] ? <FaChevronUp /> : <FaChevronDown />}
-                            {expandedMdDocs[index] ? "Hide" : "Show"}
-                          </button>
-                        </div>
-                      </div>
-
-                      {(showAllMdDocs || expandedMdDocs[index]) && (
-                        <motion.div
-                          initial={{ opacity: 0, height: 0 }}
-                          animate={{ opacity: 1, height: "auto" }}
-                          exit={{ opacity: 0, height: 0 }}
-                          transition={{ duration: 0.3 }}
-                          className="p-4 bg-[var(--background-default)]"
-                        >
-                          <div className="prose prose-lg max-w-none text-[var(--text-secondary)] prose-headings:text-[var(--text-primary)] prose-strong:text-[var(--text-primary)] prose-code:bg-[var(--background-elevated)] prose-code:text-[var(--text-primary)] prose-pre:bg-[var(--background-elevated)] prose-pre:text-[var(--text-primary)]">
-                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                              {doc.content || ""}
-                            </ReactMarkdown>
-                          </div>
-                        </motion.div>
-                      )}
-                    </div>
+            <SectionCard icon={<FaRocket />} title="Project Overview" delay={0.05}>
+              {overviewItems.length > 1 ? (
+                <ul className="space-y-3">
+                  {overviewItems.map((item, i) => (
+                    <li key={i} className="flex gap-3 text-base leading-relaxed text-[var(--text-secondary)] md:text-lg">
+                      <FaCheckCircle className="mt-1.5 h-4 w-4 shrink-0 text-blue-700 dark:text-[var(--primary-main)]" />
+                      <span>{item}</span>
+                    </li>
                   ))}
-                </div>
-              </motion.div>
-            )}
-
-            {/* No Markdown Documentation Message */}
-            {(!project.mdDocumentation || project.mdDocumentation.length === 0) && (
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.3 }}
-                className="bg-[var(--background-paper)] rounded-xl p-6 shadow-lg"
-              >
-                <h2 className="text-2xl font-semibold mb-4 flex items-center">
-                  <FaFileAlt className="mr-2 text-[var(--primary-main)]" />
-                  Markdown Documentation
-                </h2>
-                <p className="text-[var(--text-secondary)] text-center py-8">
-                  There are no Markdown files available for this project.
+                </ul>
+              ) : (
+                <p className="text-base leading-relaxed text-[var(--text-secondary)] md:text-lg">
+                  {overviewItems[0] || (typeof project.overview === "string" ? project.overview : "")}
                 </p>
-              </motion.div>
+              )}
+            </SectionCard>
+
+            {isPlaceholderData ? (
+              <SectionCard icon={<FaTools />} title="Features & Documentation" delay={0.1}>
+                <BlockSkeleton lines={6} />
+              </SectionCard>
+            ) : (
+              <>
+                {project.documentation && (
+                  <SectionCard icon={<FaTools />} title="Features & Documentation" delay={0.1}>
+                    {documentationHtml ? (
+                      <div className={PROSE} dangerouslySetInnerHTML={documentationHtml} />
+                    ) : (
+                      <p className="text-base leading-relaxed text-[var(--text-secondary)] md:text-lg">
+                        {project.documentation}
+                      </p>
+                    )}
+                  </SectionCard>
+                )}
+
+                <SectionCard
+                  icon={<FaFileAlt />}
+                  title={`Markdown Documentation${mdDocs.length ? ` (${mdDocs.length})` : ""}`}
+                  delay={0.15}
+                  action={
+                    mdDocs.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllMdDocs(v => !v)}
+                        className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold shadow-sm transition-all duration-300 md:text-base ${UI.filled} ${UI.focus}`}
+                      >
+                        {showAllMdDocs ? <FaEyeSlash /> : <FaEye />}
+                        {showAllMdDocs ? "Hide All" : "Show All"}
+                      </button>
+                    )
+                  }
+                >
+                  {mdDocs.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-[var(--border-color)] py-8 text-center text-base text-[var(--text-secondary)]">
+                      There are no Markdown files available for this project.
+                    </p>
+                  ) : (
+                    <div className="space-y-4">
+                      {mdDocs.map((doc, index) => {
+                        const isOpen = showAllMdDocs || expandedMdDocs[index];
+                        return (
+                          <div
+                            key={doc._id || index}
+                            className="overflow-hidden rounded-xl border border-slate-300 shadow-sm transition-shadow duration-200 hover:shadow-md dark:border-slate-600"
+                          >
+                            <button
+                              type="button"
+                              aria-expanded={Boolean(isOpen)}
+                              onClick={() => setExpandedMdDocs(prev => ({ ...prev, [index]: !prev[index] }))}
+                              className={`flex w-full items-center justify-between gap-3 border-0 px-4 py-3.5 text-left ${UI.soft} ${UI.focus}`}
+                            >
+                              <span className="flex items-center gap-2 text-base font-semibold text-[var(--text-primary)] md:text-lg">
+                                <FaFileAlt className="text-blue-700 dark:text-[var(--primary-main)]" />
+                                {doc.title || `Document ${index + 1}`}
+                              </span>
+                              <span className="flex items-center gap-1 text-sm font-semibold text-[var(--text-secondary)]">
+                                {isOpen ? <FaChevronUp /> : <FaChevronDown />}
+                                {isOpen ? "Hide" : "Show"}
+                              </span>
+                            </button>
+                            {isOpen && (
+                              <div className="border-t border-[var(--border-color)] bg-[var(--background-default)] p-5">
+                                <div className={PROSE}>
+                                  <ReactMarkdown remarkPlugins={[remarkGfm]}>{doc.content || ""}</ReactMarkdown>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </SectionCard>
+              </>
             )}
           </div>
 
-          {/* Sidebar */}
-          <div className="space-y-6">
-            {/* Quick Actions */}
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.3 }}
-              className="bg-[var(--background-paper)] rounded-xl p-6 shadow-lg"
-            >
-              <h3 className="text-xl font-semibold mb-4">Quick Actions</h3>
+          {/* ---------- Sidebar ---------- */}
+          <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
+            <SideCard title="Quick Actions" delay={0.1}>
               <div className="space-y-3">
                 {project.liveWebsite && (
-                  <a
-                    href={project.liveWebsite}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-center w-full px-4 py-3 bg-[var(--primary-main)] text-white rounded-lg hover:bg-[var(--primary-dark)] transition-colors"
-                  >
-                    <FaExternalLinkAlt className="mr-2" />
-                    Visit Live Site
-                  </a>
-                )}
-                {project.liveWebsiteRepo && (
-                  <a
-                    href={project.liveWebsiteRepo}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-center w-full px-4 py-3 bg-[var(--background-elevated)] text-[var(--text-primary)] rounded-lg hover:bg-[var(--background-paper)] transition-colors border border-[var(--border-color)]"
-                  >
-                    <FaGithub className="mr-2" />
-                    View Source Code
+                  <a href={project.liveWebsite} target="_blank" rel="noopener noreferrer" className={`${actionBase} ${UI.filledGradient}`}>
+                    <FaExternalLinkAlt /> Visit Live Site
                   </a>
                 )}
                 {project.liveServersite && (
-                  <a
-                    href={project.liveServersite}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-center w-full px-4 py-3 bg-[var(--success-main)] text-white rounded-lg hover:bg-[var(--success-dark)] transition-colors"
-                  >
-                    <FaServer className="mr-2" />
-                    Server Deployment
+                  <a href={project.liveServersite} target="_blank" rel="noopener noreferrer" className={`${actionBase} ${UI.filled}`}>
+                    <FaServer /> Server Deployment
+                  </a>
+                )}
+                {project.liveWebsiteRepo && (
+                  <a href={project.liveWebsiteRepo} target="_blank" rel="noopener noreferrer" className={`${actionBase} ${UI.soft}`}>
+                    <FaGithub /> View Source Code
                   </a>
                 )}
                 {project.liveServersiteRepo && (
-                  <a
-                    href={project.liveServersiteRepo}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-center w-full px-4 py-3 bg-[var(--background-elevated)] text-[var(--text-primary)] rounded-lg hover:bg-[var(--background-paper)] transition-colors border border-[var(--border-color)]"
-                  >
-                    <FaGithub className="mr-2" />
-                    Server Code
+                  <a href={project.liveServersiteRepo} target="_blank" rel="noopener noreferrer" className={`${actionBase} ${UI.soft}`}>
+                    <FaGithub /> Server Code
                   </a>
                 )}
+                {!project.liveWebsite && !project.liveServersite && !project.liveWebsiteRepo && !project.liveServersiteRepo && (
+                  <p className="text-base text-[var(--text-secondary)]">No links available for this project.</p>
+                )}
               </div>
-            </motion.div>
+            </SideCard>
 
-            {/* Technologies */}
-            {project.technology && project.technology.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: 0.4 }}
-                className="bg-[var(--background-paper)] rounded-xl p-6 shadow-lg"
-              >
-                <h3 className="text-xl font-semibold mb-4 flex items-center">
-                  <FaCode className="mr-2 text-[var(--primary-main)]" />
-                  Technologies Used
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {project.technology.map((tech, index) => (
-                    <span
-                      key={index}
-                      className="px-3 py-1 bg-[var(--background-elevated)] text-[var(--text-primary)] rounded-full text-sm font-medium"
+            {technologies.length > 0 && (
+              <SideCard title="Technologies Used" icon={<FaCode />} delay={0.15}>
+                <ul className="flex flex-wrap gap-2">
+                  {technologies.map(tech => (
+                    <li
+                      key={tech}
+                      className="rounded-full border border-blue-700/25 bg-blue-500/10 px-3 py-1.5 text-sm font-semibold text-blue-900 transition-colors duration-200 hover:bg-blue-500/20 dark:border-[var(--primary-main)]/30 dark:text-[var(--primary-light)]"
                     >
                       {tech}
-                    </span>
+                    </li>
                   ))}
-                </div>
-              </motion.div>
+                </ul>
+              </SideCard>
             )}
 
-            {/* Project Info */}
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.5 }}
-              className="bg-[var(--background-paper)] rounded-xl p-6 shadow-lg"
-            >
-              <h3 className="text-xl font-semibold mb-4">Project Info</h3>
-              <div className="space-y-3 text-sm">
-                <div className="flex items-center">
-                  <FaCalendarAlt className="mr-2 text-[var(--primary-main)]" />
-                  <span>Created: {new Date(project.createdAt).toLocaleDateString()}</span>
-                </div>
-                {project.updatedAt && (
-                  <div className="flex items-center">
-                    <FaCog className="mr-2 text-[var(--primary-main)]" />
-                    <span>Updated: {new Date(project.updatedAt).toLocaleDateString()}</span>
+            <SideCard title="Project Info" delay={0.2}>
+              <dl className="space-y-4 text-base">
+                {created && (
+                  <div className="flex items-start gap-3">
+                    <FaCalendarAlt className="mt-1 shrink-0 text-blue-700 dark:text-[var(--primary-main)]" />
+                    <div>
+                      <dt className="text-sm font-semibold text-[var(--text-secondary)]">Created</dt>
+                      <dd className="font-medium text-[var(--text-primary)]">{created}</dd>
+                    </div>
                   </div>
                 )}
-                <div className="flex items-center">
-                  <FaPalette className="mr-2 text-[var(--primary-main)]" />
-                  <span>Category: {project.category}</span>
-                </div>
-              </div>
-            </motion.div>
-          </div>
+                {updated && (
+                  <div className="flex items-start gap-3">
+                    <FaCog className="mt-1 shrink-0 text-blue-700 dark:text-[var(--primary-main)]" />
+                    <div>
+                      <dt className="text-sm font-semibold text-[var(--text-secondary)]">Updated</dt>
+                      <dd className="font-medium text-[var(--text-primary)]">{updated}</dd>
+                    </div>
+                  </div>
+                )}
+                {project.category && (
+                  <div className="flex items-start gap-3">
+                    <FaPalette className="mt-1 shrink-0 text-blue-700 dark:text-[var(--primary-main)]" />
+                    <div>
+                      <dt className="text-sm font-semibold text-[var(--text-secondary)]">Category</dt>
+                      <dd className="font-medium text-[var(--text-primary)]">{project.category}</dd>
+                    </div>
+                  </div>
+                )}
+              </dl>
+            </SideCard>
+          </aside>
         </div>
       </div>
     </div>
