@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useContext } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import { useQueryClient } from "@tanstack/react-query";
+import { prefetchPortfolioData } from "features/portfolio/hooks/usePortfolioProjects";
 import { FaSun, FaMoon } from "react-icons/fa";
 import { ThemeContext } from "shared/theme/ThemeProvider";
 import AuthNav from "features/auth/components/AuthNav";
@@ -12,6 +14,7 @@ const NavbarPage = () => {
   const { isDarkMode, toggleTheme } = useContext(ThemeContext);
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -30,18 +33,28 @@ const NavbarPage = () => {
   };
 
   const isActive = path => {
-    if (
-      path === "/PortfolioLayout" &&
-      (location.pathname === "/PortfolioLayout" || location.pathname.startsWith("/portfoliolayout"))
-    ) {
-      return true;
+    const current = location.pathname.toLowerCase();
+    const target = path.toLowerCase();
+    if (target === "/mywork") {
+      return current === "/mywork" || current.startsWith("/portfoliolayout");
     }
-    return location.pathname === path;
+    return current === target;
   };
+
+  // Warm the My Work page (code + data) as soon as the visitor shows interest,
+  // so the page opens with its projects already loaded.
+  const warmMyWork = () => {
+    import("features/portfolio/components/MyPortfolioLayout/PortfolioLayout");
+    prefetchPortfolioData(queryClient);
+  };
+  const prefetchProps = item =>
+    item.label === "My Work"
+      ? { onMouseEnter: warmMyWork, onFocus: warmMyWork, onTouchStart: warmMyWork }
+      : {};
 
   const navItems = [
     { path: "/", label: "Home" },
-    { path: "/PortfolioLayout", label: "My Work" },
+    { path: "/MyWork", label: "My Work" },
     { path: "/gallery", label: "Gallery" },
     { path: "/testimonials", label: "Testimonials" },
     { path: "/about", label: "About" },
@@ -78,6 +91,7 @@ const NavbarPage = () => {
                 <Link
                   key={item.label}
                   to={item.path}
+                  {...prefetchProps(item)}
                   className={`no-underline relative px-3 py-1.5 text-sm font-medium flex items-center rounded-md overflow-hidden group transform hover:scale-[1.02] hover:-translate-y-0.5 transition-all duration-200 shadow-[0_2px_10px_rgba(0,0,0,0.0)] hover:shadow-[0_4px_15px_rgba(59,130,246,0.4)] border-x border-transparent hover:border-[var(--primary-light)] ${
                     isActive(item.path)
                       ? "bg-[var(--primary-main)] text-white"
@@ -279,6 +293,7 @@ const NavbarPage = () => {
                     <button
                       key={item.label}
                       onClick={() => handleNavigation(item.path)}
+                      {...prefetchProps(item)}
                       className={`w-full text-left px-3 py-2 rounded-md text-base font-medium ${
                         isActive(item.path)
                           ? "bg-[var(--primary-main)] text-white"

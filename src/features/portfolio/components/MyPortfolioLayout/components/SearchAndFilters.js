@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { motion } from "framer-motion";
 import { FaSearch, FaThLarge, FaList, FaSort, FaPalette } from "react-icons/fa";
 import Tooltip from "./Tooltip";
+import { UI } from "../utils";
 
 /**
  * Card-style picker.
@@ -13,7 +13,7 @@ import Tooltip from "./Tooltip";
  * rendered later in the page painted on top of it.
  * Fix: render the menu in a portal on <body> (fixed position, above everything).
  */
-const StyleMenu = ({ currentStyle, setCurrentStyle, STYLE_OPTIONS, buttonVariants, commonButtonStyles }) => {
+const StyleMenu = ({ currentStyle, setCurrentStyle, STYLE_OPTIONS }) => {
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ top: 0, right: 0 });
   const buttonRef = useRef(null);
@@ -54,25 +54,19 @@ const StyleMenu = ({ currentStyle, setCurrentStyle, STYLE_OPTIONS, buttonVariant
 
   return (
     <>
-      <motion.div
-        className="relative"
-        variants={buttonVariants}
-        initial="initial"
-        whileHover="hover"
-        whileTap="tap"
-      >
+      <div className="relative">
         <button
           ref={buttonRef}
           type="button"
           onClick={toggle}
           aria-haspopup="menu"
           aria-expanded={open}
-          className={`px-4 py-2 rounded-md bg-[var(--background-paper)] text-[var(--text-primary)] border border-[var(--border-color)] hover:bg-[var(--background-elevated)] ${commonButtonStyles}`}
+          className={`inline-flex items-center rounded-lg px-4 py-2.5 text-base font-medium shadow-sm transition-[background-color,border-color,box-shadow] duration-200 ${UI.outline} ${UI.focus}`}
         >
-          <FaPalette className="h-4 w-4 inline-block mr-2" />
+          <FaPalette className="mr-2 h-4 w-4" />
           <span>Style: {currentStyle}</span>
         </button>
-      </motion.div>
+      </div>
 
       {open &&
         createPortal(
@@ -80,7 +74,7 @@ const StyleMenu = ({ currentStyle, setCurrentStyle, STYLE_OPTIONS, buttonVariant
             ref={menuRef}
             role="menu"
             style={{ position: "fixed", top: pos.top, right: pos.right, zIndex: 9999 }}
-            className="w-48 overflow-hidden bg-[var(--background-paper)] rounded-md shadow-lg border border-[var(--border-color)]"
+            className="w-52 overflow-hidden rounded-lg border border-[var(--border-color)] bg-[var(--background-paper)] shadow-xl"
           >
             {Object.values(STYLE_OPTIONS).map(style => (
               <button
@@ -92,10 +86,10 @@ const StyleMenu = ({ currentStyle, setCurrentStyle, STYLE_OPTIONS, buttonVariant
                   setCurrentStyle(style);
                   close();
                 }}
-                className={`w-full text-left px-4 py-2 transition-colors duration-150 ${
+                className={`w-full px-4 py-2.5 text-left text-base font-medium transition-colors duration-150 ${
                   currentStyle === style
-                    ? "bg-[var(--primary-main)] text-white"
-                    : "text-[var(--text-primary)] hover:bg-[var(--background-elevated)]"
+                    ? UI.filled
+                    : "text-[var(--text-primary)] hover:bg-gradient-to-r hover:from-blue-500/15 hover:to-cyan-500/10"
                 }`}
               >
                 {style.charAt(0).toUpperCase() + style.slice(1)}
@@ -107,6 +101,22 @@ const StyleMenu = ({ currentStyle, setCurrentStyle, STYLE_OPTIONS, buttonVariant
     </>
   );
 };
+
+const ViewButton = ({ active, onClick, label, rounded, children }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-label={label}
+    aria-pressed={active}
+    className={`border px-4 py-2.5 transition-colors duration-200 focus:z-10 ${UI.focus} ${rounded} ${
+      active
+        ? `${UI.filled} border-transparent`
+        : "border-[var(--border-color)] bg-[var(--background-paper)] text-[var(--text-primary)] hover:bg-[var(--background-elevated)]"
+    }`}
+  >
+    {children}
+  </button>
+);
 
 const SearchAndFilters = ({
   searchQuery,
@@ -120,128 +130,75 @@ const SearchAndFilters = ({
   SORT_OPTIONS,
   STYLE_OPTIONS,
   VIEW_MODES,
-  buttonVariants,
-  commonButtonStyles,
 }) => {
+  const grid = n => (
+    <div className="flex gap-1">
+      {Array.from({ length: n }, (_, i) => (
+        <FaThLarge key={i} className="rotate-45" />
+      ))}
+    </div>
+  );
+
   return (
-    <div className="mb-6 flex flex-wrap items-center gap-4">
+    <div className="mb-6 flex flex-wrap items-center gap-3 md:gap-4">
       {/* Search Input */}
-      <div className="flex-1 min-w-[200px]">
+      <div className="min-w-[200px] flex-1">
         <Tooltip text="Search projects by name, category, or technology">
           <div className="relative">
             <input
-              type="text"
+              type="search"
               placeholder="Search projects..."
+              aria-label="Search projects"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 rounded-md border border-[var(--border-color)] bg-[var(--background-paper)] text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary-main)] focus:border-transparent shadow-md hover:shadow-lg transition-all duration-300"
+              className={`w-full rounded-lg py-2.5 pl-11 pr-4 text-base shadow-sm transition-shadow duration-200 focus:border-[var(--primary-main)] focus:shadow-md ${UI.field} ${UI.focus}`}
             />
-            <FaSearch className="absolute left-3 top-1/2 transform -translate-y-1/2 text-[var(--text-secondary)]" />
+            <FaSearch className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]" />
           </div>
         </Tooltip>
       </div>
 
       {/* Sort By Dropdown */}
       <Tooltip text="Sort projects by different criteria">
-        <motion.div
-          className="relative"
-          variants={buttonVariants}
-          initial="initial"
-          whileHover="hover"
-          whileTap="tap"
-        >
+        <div className="relative">
           <select
             value={sortBy}
             onChange={e => setSortBy(e.target.value)}
-            className={`appearance-none bg-[var(--background-paper)] border border-[var(--border-color)] text-[var(--text-primary)] py-2 px-4 pr-8 rounded-md leading-tight focus:outline-none focus:ring-2 focus:ring-[var(--primary-main)] focus:border-transparent ${commonButtonStyles}`}
+            aria-label="Sort projects"
+            className={`appearance-none rounded-lg py-2.5 pl-4 pr-10 text-base font-medium shadow-sm hover:border-[var(--primary-main)] ${UI.field} ${UI.focus}`}
           >
             <option value={SORT_OPTIONS.NEWEST}>Newest</option>
             <option value={SORT_OPTIONS.OLDEST}>Oldest</option>
             <option value={SORT_OPTIONS.NAME_ASC}>Name (A-Z)</option>
             <option value={SORT_OPTIONS.NAME_DESC}>Name (Z-A)</option>
           </select>
-          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-[var(--text-secondary)]">
-            <FaSort className="fill-current h-4 w-4" />
+          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[var(--text-secondary)]">
+            <FaSort className="h-4 w-4" />
           </div>
-        </motion.div>
+        </div>
       </Tooltip>
 
       {/* Card style picker (all 5 styles stay available) */}
       <Tooltip text="Change the visual style of project cards">
-        <StyleMenu
-          currentStyle={currentStyle}
-          setCurrentStyle={setCurrentStyle}
-          STYLE_OPTIONS={STYLE_OPTIONS}
-          buttonVariants={buttonVariants}
-          commonButtonStyles={commonButtonStyles}
-        />
+        <StyleMenu currentStyle={currentStyle} setCurrentStyle={setCurrentStyle} STYLE_OPTIONS={STYLE_OPTIONS} />
       </Tooltip>
 
       {/* View Mode Buttons */}
       <Tooltip text="Change the number of cards per row">
-        <motion.div
-          className="flex rounded-md shadow-sm"
-          variants={buttonVariants}
-          initial="initial"
-          whileHover="hover"
-          whileTap="tap"
-        >
-          <button
-            type="button"
-            onClick={() => setViewMode(VIEW_MODES.GRID_1)}
-            className={`px-4 py-2 rounded-l-md border border-[var(--border-color)] ${
-              viewMode === VIEW_MODES.GRID_1
-                ? "bg-[var(--primary-main)] text-white border-[var(--primary-main)]"
-                : "bg-[var(--background-paper)] text-[var(--text-primary)] hover:bg-[var(--background-elevated)]"
-            } focus:z-10 focus:outline-none focus:ring-2 focus:ring-[var(--primary-main)] focus:border-transparent transition-colors duration-200 ${commonButtonStyles}`}
-            aria-label="1 card per row"
-          >
-            <FaThLarge className="transform rotate-45" />
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode(VIEW_MODES.GRID_2)}
-            className={`px-4 py-2 border-t border-b border-[var(--border-color)] ${
-              viewMode === VIEW_MODES.GRID_2
-                ? "bg-[var(--primary-main)] text-white border-[var(--primary-main)]"
-                : "bg-[var(--background-paper)] text-[var(--text-primary)] hover:bg-[var(--background-elevated)]"
-            } focus:z-10 focus:outline-none focus:ring-2 focus:ring-[var(--primary-main)] focus:border-transparent transition-colors duration-200 ${commonButtonStyles}`}
-            aria-label="2 cards per row"
-          >
-            <div className="flex gap-1">
-              <FaThLarge className="transform rotate-45" />
-              <FaThLarge className="transform rotate-45" />
-            </div>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode(VIEW_MODES.GRID_3)}
-            className={`px-4 py-2 border-t border-b border-[var(--border-color)] ${
-              viewMode === VIEW_MODES.GRID_3
-                ? "bg-[var(--primary-main)] text-white border-[var(--primary-main)]"
-                : "bg-[var(--background-paper)] text-[var(--text-primary)] hover:bg-[var(--background-elevated)]"
-            } focus:z-10 focus:outline-none focus:ring-2 focus:ring-[var(--primary-main)] focus:border-transparent transition-colors duration-200 ${commonButtonStyles}`}
-            aria-label="3 cards per row"
-          >
-            <div className="flex gap-1">
-              <FaThLarge className="transform rotate-45" />
-              <FaThLarge className="transform rotate-45" />
-              <FaThLarge className="transform rotate-45" />
-            </div>
-          </button>
-          <button
-            type="button"
-            onClick={() => setViewMode(VIEW_MODES.LIST)}
-            className={`px-4 py-2 rounded-r-md border border-[var(--border-color)] ${
-              viewMode === VIEW_MODES.LIST
-                ? "bg-[var(--primary-main)] text-white border-[var(--primary-main)]"
-                : "bg-[var(--background-paper)] text-[var(--text-primary)] hover:bg-[var(--background-elevated)]"
-            } focus:z-10 focus:outline-none focus:ring-2 focus:ring-[var(--primary-main)] focus:border-transparent transition-colors duration-200 ${commonButtonStyles}`}
-            aria-label="List view"
-          >
+        <div className="flex rounded-lg shadow-sm" role="group" aria-label="Cards per row">
+          <ViewButton active={viewMode === VIEW_MODES.GRID_1} onClick={() => setViewMode(VIEW_MODES.GRID_1)} label="1 card per row" rounded="rounded-l-lg">
+            {grid(1)}
+          </ViewButton>
+          <ViewButton active={viewMode === VIEW_MODES.GRID_2} onClick={() => setViewMode(VIEW_MODES.GRID_2)} label="2 cards per row" rounded="">
+            {grid(2)}
+          </ViewButton>
+          <ViewButton active={viewMode === VIEW_MODES.GRID_3} onClick={() => setViewMode(VIEW_MODES.GRID_3)} label="3 cards per row" rounded="">
+            {grid(3)}
+          </ViewButton>
+          <ViewButton active={viewMode === VIEW_MODES.LIST} onClick={() => setViewMode(VIEW_MODES.LIST)} label="List view" rounded="rounded-r-lg">
             <FaList />
-          </button>
-        </motion.div>
+          </ViewButton>
+        </div>
       </Tooltip>
     </div>
   );

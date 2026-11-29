@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { createBrowserRouter } from "react-router-dom";
+import { createBrowserRouter, Navigate } from "react-router-dom";
 import PrivateRoute from "features/auth/components/PrivateRoute";
 import ProtectedRoute from "features/auth/components/ProtectedRoute";
 import AdminRoute from "features/auth/components/AdminRoute";
@@ -93,12 +93,7 @@ const router = createBrowserRouter([
       },
       {
         path: "/portfolio",
-        element: (
-          <Suspense fallback={<LoadingSpinner />}>
-            <PortfolioLayout />
-          </Suspense>
-        ),
-        errorElement: <ErrorFallback />,
+        element: <Navigate to="/MyWork" replace />,
       },
       {
         path: "/gallery",
@@ -122,7 +117,7 @@ const router = createBrowserRouter([
         path: "/mywork",
         element: (
           <Suspense fallback={<LoadingSpinner />}>
-            <MyPortfolios />
+            <PortfolioLayout />
           </Suspense>
         ),
         errorElement: <ErrorFallback />,
@@ -198,26 +193,19 @@ const router = createBrowserRouter([
       },
       {
         path: "/portfoliolayout",
+        element: <Navigate to="/MyWork" replace />,
+      },
+      {
+        path: "/portfoliolayout/:UsedPhone",
         element: (
           <Suspense fallback={<LoadingSpinner />}>
-            <PortfolioLayout />
+            <MyportfolioImage />
           </Suspense>
         ),
         errorElement: <ErrorFallback />,
-        children: [
-          {
-            path: "/portfoliolayout/:UsedPhone",
-            element: (
-              <Suspense fallback={<LoadingSpinner />}>
-                <MyportfolioImage />
-              </Suspense>
-            ),
-            errorElement: <ErrorFallback />,
-            loader: () => {
-              return fetch("portfolios.json");
-            },
-          },
-        ],
+        loader: () => {
+          return fetch("portfolios.json");
+        },
       },
       {
         path: "/admin/dashboard",

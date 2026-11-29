@@ -85,7 +85,7 @@ const HomePageHero = () => {
               <ResumeButtons />
               <div className="flex flex-wrap gap-4 justify-center mt-4">
                 <Link
-                  to="/portfolio"
+                  to="/MyWork"
                   className="px-6 py-3 bg-white text-blue-600 font-semibold rounded-lg shadow-lg hover:bg-blue-50 transition"
                 >
                   View Projects
