@@ -1,0 +1,53 @@
+/*
+ * My Work page styles - everything is scoped to .work-page.
+ * The old file styled `body` and `*` (font-family, font-weight: 400, white background,
+ * padding-bottom) and `.btn:hover`, which leaked into the WHOLE site after this page was
+ * opened: bold text turned regular, dark mode got a white body, Bootstrap buttons jumped.
+ */
+
+@keyframes workCardIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.work-page .work-card-in {
+  animation: workCardIn 0.35s ease-out backwards;
+}
+
+/* Picture change: the new picture fades in over the previous one (crossfade) */
+@keyframes workFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.work-page .work-fade {
+  animation: workFade 0.35s ease-out backwards;
+}
+
+/* Thin, theme-aware scrollbar for the mobile category chips */
+.work-page .work-chips {
+  scrollbar-width: none;
+}
+.work-page .work-chips::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .work-page .work-card-in,
+  .work-page .work-fade {
+    animation: none;
+  }
+  .work-page * {
+    transition-duration: 0.01ms !important;
+  }
+}

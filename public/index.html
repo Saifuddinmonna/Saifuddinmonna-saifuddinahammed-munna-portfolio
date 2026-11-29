@@ -5,18 +5,83 @@
     <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
+    <!--
+      SEO (static copy, read by Google and by Facebook / LinkedIn / WhatsApp, which do NOT run JavaScript).
+      Page-specific title / description / canonical are set per route by src/shared/seo/RouteSeo.js.
+      Do NOT add a <link rel="canonical"> here: it would point every page to the home page.
+    -->
     <meta
       name="description"
-      content="Saifuddin Ahammed Munna - Full Stack Developer (MERN + SQL). Portfolio, projects, resume and contact."
+      content="Saifuddin Ahammed Munna is a Full Stack Developer building web apps with React, Node.js, Express, MongoDB and PostgreSQL. See projects, resume and contact him for your next project."
     />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="author" content="Saifuddin Ahammed Munna" />
+    <!-- Google Search Console (Meta tag method): paste the tag Google gives you here, e.g.
+    <meta name="google-site-verification" content="XXXXXXXXXXXXXXXX" /> -->
+
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Saifuddin Ahammed Munna | Full Stack Developer" />
+    <meta property="og:site_name" content="Saifuddin Ahammed Munna" />
+    <meta property="og:url" content="https://saifuddinahammed-monna.web.app/" />
+    <meta property="og:title" content="Saifuddin Ahammed Munna | Full Stack Developer (MERN + SQL)" />
     <meta
       property="og:description"
       content="MERN + SQL developer. Explore recent work, resume and contact details."
     />
-    <meta property="og:image" content="%PUBLIC_URL%/android-chrome-512x512.png" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:image" content="https://saifuddinahammed-monna.web.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Saifuddin Ahammed Munna - Full Stack Developer (MERN + SQL)" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Saifuddin Ahammed Munna | Full Stack Developer (MERN + SQL)" />
+    <meta
+      name="twitter:description"
+      content="MERN + SQL developer. Explore recent work, resume and contact details."
+    />
+    <meta name="twitter:image" content="https://saifuddinahammed-monna.web.app/og-image.png" />
+
+    <!-- Structured data: tells Google who this site is about (Person + WebSite) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://saifuddinahammed-monna.web.app/#website",
+            "url": "https://saifuddinahammed-monna.web.app/",
+            "name": "Saifuddin Ahammed Munna - Portfolio",
+            "description": "Portfolio, projects, resume and contact details of Saifuddin Ahammed Munna, Full Stack Developer.",
+            "inLanguage": "en",
+            "publisher": { "@id": "https://saifuddinahammed-monna.web.app/#person" }
+          },
+          {
+            "@type": "Person",
+            "@id": "https://saifuddinahammed-monna.web.app/#person",
+            "name": "Saifuddin Ahammed Munna",
+            "alternateName": ["Saifuddin Monna", "Saifuddin Ahammed Monna"],
+            "url": "https://saifuddinahammed-monna.web.app/",
+            "image": "https://saifuddinahammed-monna.web.app/profile.jpg",
+            "jobTitle": "Full Stack Developer",
+            "description": "Full Stack Developer building web applications with the MERN stack and SQL databases.",
+            "knowsAbout": [
+              "MERN Stack",
+              "React",
+              "Node.js",
+              "Express.js",
+              "MongoDB",
+              "PostgreSQL",
+              "SQL",
+              "JavaScript",
+              "REST API",
+              "Tailwind CSS"
+            ],
+            "sameAs": [
+              "https://github.com/Saifuddinmonna",
+              "https://www.facebook.com/ahammed.rafayel"
+            ]
+          }
+        ]
+      }
+    </script>
     <link rel="apple-touch-icon" href="%PUBLIC_URL%/logo192.png" />
     <!--
       manifest.json provides metadata used when your web app is installed on a
@@ -33,12 +98,12 @@
       Learn how to configure a non-root public URL by running `npm run build`.
     -->
     <title>Saifuddin Ahammed Munna | Full Stack Developer</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <!-- bootstrap css start here  -->
     <link
       href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0-beta1/dist/css/bootstrap.min.css"
       rel="stylesheet"
     />
-    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="%PUBLIC_URL%/apple-touch-icon.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="%PUBLIC_URL%/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="16x16" href="%PUBLIC_URL%/favicon-16x16.png" />
@@ -53,7 +118,7 @@
     <!-- google font end here  -->
 
     <!-- fontawese link here  -->
-    <script src="https://kit.fontawesome.com/ecb4d0e7a3.js" crossorigin="anonymous"></script>
+    <script src="https://kit.fontawesome.com/ecb4d0e7a3.js" crossorigin="anonymous" defer></script>
 
     <!-- Tailwind CSS CDN for development only -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -79,7 +144,20 @@
   </head>
 
   <body>
-    <noscript>You need to enable JavaScript to run this app.</noscript>
+    <noscript>
+      <h1>Saifuddin Ahammed Munna - Full Stack Developer</h1>
+      <p>
+        Full Stack Developer building web applications with React, Node.js, Express, MongoDB and PostgreSQL.
+      </p>
+      <ul>
+        <li><a href="https://saifuddinahammed-monna.web.app/MyWork">My Work</a></li>
+        <li><a href="https://saifuddinahammed-monna.web.app/about">About</a></li>
+        <li><a href="https://saifuddinahammed-monna.web.app/resume">Resume</a></li>
+        <li><a href="https://saifuddinahammed-monna.web.app/contact">Contact</a></li>
+        <li><a href="https://github.com/Saifuddinmonna">GitHub</a></li>
+      </ul>
+      <p>You need to enable JavaScript to run this app.</p>
+    </noscript>
     <div id="root"></div>
     <!--
       This HTML file is a template.
@@ -92,7 +170,7 @@
       To create a production bundle, use `npm run build` or `yarn build`.
     -->
     <!-- bootstrap js srart here  -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0-beta1/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.0-beta1/dist/js/bootstrap.bundle.min.js" defer></script>
     <!-- bootstrap js end here  -->
   </body>
 </html>
